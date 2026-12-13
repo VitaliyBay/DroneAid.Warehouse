@@ -15,7 +15,7 @@ Closes #
 - [ ] Tests added/updated (unit, integration, e2e); bug fixes include a regression test
 - [ ] `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`, Angular build and tests pass locally
 - [ ] Migrations reviewed (no destructive operations without a plan)
-- [ ] Docs updated (feature spec, architecture, ADR if a decision was made, `docs/TODO.md`/issue)
+- [ ] Docs updated (feature spec, architecture, ADR if a decision was made, issue)
 - [ ] UI checked at phone, tablet, laptop and desktop widths; all four languages translated
 - [ ] New packages justified below
 

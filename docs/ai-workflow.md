@@ -47,8 +47,7 @@ GitHub is the source of truth for status:
 - **PRs**: `Closes #N` in the body; merging closes the issue.
 - [roadmap.md](roadmap.md) is the plan with links, not status. [open-questions.md](open-questions.md) holds decisions
   still to make; an answered question becomes an ADR in [decisions/](decisions/).
-- Until the open items in [TODO.md](TODO.md) are moved to issues, `TODO.md` is the interim checklist: keep it current
-  (mark completed work, remove invalid items, add new work).
+- The former [TODO.md](TODO.md) items were migrated to issues; add new work as an issue, not to `TODO.md`.
 
 ## Recommended loop for one issue
 

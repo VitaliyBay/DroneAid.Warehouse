@@ -23,7 +23,7 @@ Check, citing `file:line` for each finding:
    stays safe to repeat; the in-memory test provider is not hiding PostgreSQL-specific problems.
 6. **Errors**: stable error `code` values, validated input, no stack traces or secrets in responses or logs.
 7. **Secrets and config**: nothing secret in git or the Angular bundle; configuration through environment variables.
-8. **Docs and ADR**: the feature spec, architecture notes and `docs/TODO.md`/issues are updated; is an ADR needed?
+8. **Docs and ADR**: the feature spec, architecture notes and the issue are updated; is an ADR needed?
 
 Output: a short verdict (approve / changes needed), then findings ordered by severity (blocker, major, minor), each
 with location, problem and concrete fix. Don't pad with praise or style nits that tooling already catches.

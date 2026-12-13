@@ -83,9 +83,8 @@ Copy `.env.example` to `.env` and set the local database password before using D
 ## Documentation maintenance
 
 Documentation is part of the change. Never leave implemented behavior documented as planned. Feature specs include the
-workflow, permissions, key rules and open decisions. Status is tracked in GitHub issues; until the open items in
-`docs/TODO.md` are moved to issues, keep `docs/TODO.md` current (mark completed work, remove invalid items, add newly
-discovered work). Open decisions go to `docs/open-questions.md`; an answered one becomes an ADR.
+workflow, permissions, key rules and open decisions. Status is tracked in GitHub issues (milestones = stages); add newly
+discovered work as an issue. `docs/TODO.md` is a historical checklist and is no longer the tracker. Open decisions go to `docs/open-questions.md`; an answered one becomes an ADR.
 
 ## Workflow with skills and agents
 

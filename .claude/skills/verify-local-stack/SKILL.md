@@ -20,6 +20,6 @@ both valid and invalid login outcomes without printing the database password.
 Do not run `docker compose down -v`, delete volumes, reset the database, or
 change production configuration unless the user explicitly requests it.
 
-Record the verification result in the current task and update `docs/TODO.md`
-when an outstanding local-stack verification item is completed or a new problem
-is discovered.
+Record the verification result in the current task and comment on or
+close the matching GitHub issue when an outstanding local-stack verification item is
+completed, or open an issue when a new problem is discovered.

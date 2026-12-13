@@ -4,8 +4,7 @@ Stages; each ends with a usable app.
 
 **Status lives in GitHub, not here.** Every item is a GitHub issue, each stage is a
 [milestone](https://github.com/VitaliyBay/DroneAid.Warehouse/milestones), and a PR closes its issue with `Closes #N`.
-This file is the high-level plan; don't tick boxes here. Until the open items of [TODO.md](TODO.md) are moved into
-issues, `TODO.md` is the interim checklist.
+This file is the high-level plan; don't tick boxes here. The former [TODO.md](TODO.md) items are migrated to issues.
 
 - Open work: [issues](https://github.com/VitaliyBay/DroneAid.Warehouse/issues) · filter by label `area: …`,
   `decision needed`

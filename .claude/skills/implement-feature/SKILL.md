@@ -14,7 +14,7 @@ Not for a documentation-only proposal or an unscoped idea: use `/product-discove
 
 1. **Get the issue.** If given `#N`, run `gh issue view N --json title,body,labels,milestone,state`; its acceptance
    criteria are the scope. If given a description, find the matching issue (`gh issue list --search "<words>"`); if none
-   exists, say so and offer to create one from the Feature template, or find the item in `docs/TODO.md`. Check that
+   exists, say so and offer to create one from the Feature template, or create it. Check that
    "Depends on" issues are closed. The label `decision needed` means check `docs/open-questions.md` first.
 2. Read `CLAUDE.md`, the matching `docs/features/` spec and `docs/architecture/README.md`. If no spec exists, create one
    and add it to `docs/README.md` before implementation.
@@ -49,7 +49,7 @@ available). Fix everything; don't suppress analyzers or skip tests to get green.
 - Ask the `architecture-reviewer` agent to review if the API contract, schema, Docker or auth changed; the
   `frontend-reviewer` agent for UI changes.
 - Update the feature spec in `docs/features/`, `docs/architecture/` for design changes, an ADR (`/adr`) for decisions,
-  and keep `docs/TODO.md` current until its items live in issues.
+  and update the issue.
 - Go through the acceptance criteria one by one and state which are met; anything not met is done now or reported.
 - Make focused commits per reviewable slice (concise, imperative messages). Summarize: what changed, tests added,
   validation that could not be run, follow-ups. The PR body contains `Closes #N`.
