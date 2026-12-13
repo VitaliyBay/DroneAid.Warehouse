@@ -8,8 +8,12 @@ This directory holds the product documentation for DroneAid Warehouse.
   implementation work, and operational readiness tasks.
 - [Testing](testing.md) explains the unit, integration, and end-to-end test
   layers and how to run them.
-- [Claude Code skills and hooks](claude-skills.md) explains the repository-local AI
-  workflows and optional Git checks.
+- [Working with AI](ai-workflow.md) explains the repository-local Claude skills, agents,
+  issue-based workflow, and optional Git hook.
+- [Roadmap](roadmap.md) is the staged plan; status lives in GitHub issues.
+- [Open questions](open-questions.md) lists product and operational decisions still to make.
+- [Decisions (ADRs)](decisions/README.md) records significant decisions, such as hosting.
+- [Conventions](conventions.md) covers coding rules that tooling can't enforce.
 - [Design system](architecture/design-system.md) defines the app's visual style,
   derived from the DroneAid.Barcelona brand, and where its tokens and classes live.
 - [Architecture](architecture/README.md) defines the Angular, ASP.NET Core,
@@ -17,8 +21,8 @@ This directory holds the product documentation for DroneAid Warehouse.
 - [Free deployment options](architecture/free-deployment-options.md) compares
   ways to use the app from anywhere at no cost, with the security steps to take
   first.
-- [Coolify deployment](architecture/coolify-deployment.md) explains deploying the
-  stack to a Contabo VPS with Coolify using `compose.coolify.yaml`.
+- [Deployment](deployment.md) explains deploying the stack to the Contabo VPS with
+  Coolify using `docker-compose.prod.yml`.
 - [Drone registry (MVP)](features/drone-registry-mvp.md) defines the first
   release: tracking the drones we have, with search, filters, components,
   issues, and flight-test video links. It takes precedence over the feature

@@ -1,0 +1,63 @@
+# Production stack: web (Angular + Caddy), API and PostgreSQL. Used by Coolify (Docker Compose build pack) and for a
+# local production-like run:  docker compose -f docker-compose.prod.yml --env-file .env.prod up --build
+# Required variables are listed in .env.prod.example. See docs/deployment.md.
+services:
+  web:
+    build:
+      context: ./src/droneaid-barcelona-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Coolify: lets the domain be assigned to this service and routes Traefik to container port 80.
+      SERVICE_FQDN_WEB_80: ''
+    # No published ports: Coolify routes the domain to container port 80. For a local run, add `ports: ['4200:80']`
+    # in an override file.
+    expose:
+      - '80'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1/ || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  api:
+    build:
+      context: ./src/DroneAid.Barcelona.Api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DroneAidDatabase: Host=db;Port=5432;Database=${POSTGRES_DB:-droneaid};Username=${POSTGRES_USER:-droneaid};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    # Reachable only from the web container (Caddy proxies /api/*).
+    expose:
+      - '8080'
+    healthcheck:
+      # The aspnet runtime image has no curl/wget; use bash's /dev/tcp.
+      test: ['CMD-SHELL', "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q 200"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-droneaid}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-droneaid}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-droneaid} -d ${POSTGRES_DB:-droneaid}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:

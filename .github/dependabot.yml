@@ -1,0 +1,40 @@
+version: 2
+updates:
+  # Groups take only minor/patch updates; each major version arrives as its own PR,
+  # so one incompatible major can't block the whole batch.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dotnet:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /src/droneaid-barcelona-web
+    schedule:
+      interval: monthly
+    groups:
+      web:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule:
+      interval: monthly
+    groups:
+      e2e:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /src/DroneAid.Barcelona.Api
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: /src/droneaid-barcelona-web
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

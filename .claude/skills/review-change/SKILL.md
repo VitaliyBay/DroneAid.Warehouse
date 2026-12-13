@@ -16,7 +16,7 @@ database persistence, error handling, responsive and keyboard use, and missing
 or misleading documentation.
 
 Verify that feature behavior changes update `docs/features/`, architecture
-changes update `docs/architecture/`, and `docs/TODO.md` reflects completed or
+changes update `docs/architecture/` (decisions get an ADR in `docs/decisions/`), and the issue or `docs/TODO.md` reflects completed or
 new work. Check relevant build or test evidence; run safe checks when needed.
 Report findings first, ordered by severity with file references, then list
 remaining validation and a concise summary. Do not invent issues where the

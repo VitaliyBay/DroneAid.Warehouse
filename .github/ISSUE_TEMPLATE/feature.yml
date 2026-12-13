@@ -1,0 +1,37 @@
+name: Feature / roadmap item
+description: A unit of work from docs/roadmap.md
+labels: [feature]
+body:
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Stage
+      options: ['1 — Drone registry (MVP)', '2 — Public-ready', '3 — Build workflow', '4 — Quality, flight test and delivery', 'Later']
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options: [api, web, database, infra, docs, e2e]
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: Behavior from the user's point of view. Link the spec in docs/features/.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Technical notes
+      description: Endpoints, entities, translations, open questions.

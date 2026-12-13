@@ -1,0 +1,20 @@
+name: Bug
+description: Something behaves differently from its spec in docs/features/
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened vs. what was expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Area (API / screen / device and browser)

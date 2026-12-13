@@ -1,27 +1,55 @@
 ---
 name: implement-feature
-description: "Implement a documented DroneAid feature or behavior change, including tests, responsive UI work, documentation, and focused commits."
+description: Implement one DroneAid Warehouse GitHub issue or documented feature end to end — read the spec, plan, write tests first, implement, run the quality gate, update docs. Use whenever the user asks to build, add or implement functionality or a behavior change in this repo.
+argument-hint: "#<issue number> | <feature description>"
 ---
 
-# Implement Feature
+# Implement a feature
 
-Use this skill when the requested work changes a DroneAid feature or introduces
-new application behavior. It is not for a documentation-only proposal or an
-unscoped product idea; use `/product-discovery` first in those cases.
+Feature: $ARGUMENTS
 
-Read `CLAUDE.md`, the relevant `docs/features/` specification, and
-`docs/architecture/README.md` before changing code. If no feature specification
-exists, create one and add it to `docs/README.md` before implementation.
+Not for a documentation-only proposal or an unscoped idea: use `/product-discovery` first in those cases.
 
-Implement the smallest complete slice that meets the documented behavior. Keep
-API rules on the ASP.NET Core side, keep database access out of Angular, and
-use the Docker/Caddy `/api` route rather than hard-coding a deployment host.
-For user-facing work, verify the UI is usable at phone, tablet, laptop, and
-desktop widths, with keyboard-accessible controls and understandable errors.
+## 1. Understand (no code yet)
 
-Run the relevant checks: `dotnet test DroneAid.Barcelona.sln` for API changes,
-`npm run build` in `src/droneaid-barcelona-web/` for frontend changes, and
-Docker verification when the stack or integration changes and Docker is
-available. Update the feature specification and `docs/TODO.md` in the same
-change. Make focused commits when each independently reviewable slice is
-complete, and report any validation that could not be run.
+1. **Get the issue.** If given `#N`, run `gh issue view N --json title,body,labels,milestone,state`; its acceptance
+   criteria are the scope. If given a description, find the matching issue (`gh issue list --search "<words>"`); if none
+   exists, say so and offer to create one from the Feature template, or find the item in `docs/TODO.md`. Check that
+   "Depends on" issues are closed. The label `decision needed` means check `docs/open-questions.md` first.
+2. Read `CLAUDE.md`, the matching `docs/features/` spec and `docs/architecture/README.md`. If no spec exists, create one
+   and add it to `docs/README.md` before implementation.
+3. List ambiguities. Decide small ones with a sensible default and state it; ask the user only for real product
+   decisions.
+
+## 2. Plan
+
+Branch from up-to-date `main`: `feat/<N>-<short-name>` (or `fix/…`). Write a short plan: API endpoints (method, route,
+DTOs, error codes), entities/migration, Angular views and translations, tests. Keep it to one item; split bigger work.
+Use plan mode for anything that changes the database schema or more than one area.
+
+## 3. Tests first
+
+- Endpoints and rules → API integration tests; logic → xUnit unit tests.
+- Frontend logic → Angular unit tests; visible flows → Playwright tests in `e2e/`.
+- Bug fix → reproduce with a failing test first.
+
+## 4. Implement
+
+Smallest complete slice that meets the documented behavior. API rules stay in ASP.NET Core; database access stays out of
+Angular; use the `/api` route, never a hard-coded host. Follow `docs/conventions.md`. For user-facing work verify phone,
+tablet, laptop and desktop widths, keyboard-accessible controls, understandable errors and all four languages.
+
+## 5. Verify
+
+Run `/verify` (and `/verify-local-stack` or `./scripts/run-e2e.ps1` when the stack or integration changed and Docker is
+available). Fix everything; don't suppress analyzers or skip tests to get green.
+
+## 6. Review and document
+
+- Ask the `architecture-reviewer` agent to review if the API contract, schema, Docker or auth changed; the
+  `frontend-reviewer` agent for UI changes.
+- Update the feature spec in `docs/features/`, `docs/architecture/` for design changes, an ADR (`/adr`) for decisions,
+  and keep `docs/TODO.md` current until its items live in issues.
+- Go through the acceptance criteria one by one and state which are met; anything not met is done now or reported.
+- Make focused commits per reviewable slice (concise, imperative messages). Summarize: what changed, tests added,
+  validation that could not be run, follow-ups. The PR body contains `Closes #N`.

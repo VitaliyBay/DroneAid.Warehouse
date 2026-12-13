@@ -68,6 +68,9 @@ sufficient database recovery plan.
 
 ## Hosting recommendation
 
+> Production hosting is decided in [ADR-0001](../decisions/0001-hosting-contabo-coolify.md) (Contabo VPS with
+> Coolify; guide in [deployment.md](../deployment.md)). The notes below are the earlier options analysis.
+
 For a proof of concept or small community launch, use one Oracle Cloud
 Always Free Ampere A1 Linux VM in the account's home region, running the Docker
 Compose stack. Oracle currently includes up to 2 Arm OCPUs, 12 GB memory, and
