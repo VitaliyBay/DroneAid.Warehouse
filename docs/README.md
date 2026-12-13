@@ -17,6 +17,8 @@ This directory holds the product documentation for DroneAid Warehouse.
 - [Free deployment options](architecture/free-deployment-options.md) compares
   ways to use the app from anywhere at no cost, with the security steps to take
   first.
+- [Coolify deployment](architecture/coolify-deployment.md) explains deploying the
+  stack to a Contabo VPS with Coolify using `compose.coolify.yaml`.
 - [Drone registry (MVP)](features/drone-registry-mvp.md) defines the first
   release: tracking the drones we have, with search, filters, components,
   issues, and flight-test video links. It takes precedence over the feature

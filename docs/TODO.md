@@ -113,6 +113,9 @@ These items belong to the post-MVP roadmap.
 
 - [ ] Verify the Docker Compose stack end-to-end with Docker Desktop running:
   sign in through the browser and confirm PostgreSQL contains the seeded user.
+- [x] Prepare a Coolify-ready production compose file and deployment guide
+  (`compose.coolify.yaml`, `docs/architecture/coolify-deployment.md`); the first
+  real deploy on the Contabo VPS is still to be done and verified.
 - [ ] Choose the host, deployment region, domain name, and production owner.
 - [ ] Configure HTTPS, firewall rules, and least-privilege server access.
 - [ ] Automate encrypted off-host PostgreSQL backups and test restoration.
