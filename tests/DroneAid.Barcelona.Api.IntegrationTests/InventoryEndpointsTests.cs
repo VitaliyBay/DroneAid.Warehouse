@@ -81,7 +81,7 @@ public sealed class InventoryEndpointsTests
 
         Assert.Equal(
             ["digital", "analog"],
-            capacity.EnumerateArray().Select(item => item.GetProperty("configurationId").GetString()).ToArray());
+            capacity.EnumerateArray().Select(item => item.GetProperty("configurationId").GetString()!).ToArray());
         var digital = capacity.EnumerateArray().First();
         var frameLine = digital.GetProperty("components").EnumerateArray()
             .Single(item => item.GetProperty("componentName").GetString() == "Frame");

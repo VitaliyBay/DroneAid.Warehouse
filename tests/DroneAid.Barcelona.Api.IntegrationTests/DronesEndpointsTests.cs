@@ -144,7 +144,7 @@ public sealed class DronesEndpointsTests
 
         Assert.Equal(
             ["Bravo", "Alpha"],
-            list.EnumerateArray().Select(item => item.GetProperty("nickname").GetString()).ToArray());
+            list.EnumerateArray().Select(item => item.GetProperty("nickname").GetString()!).ToArray());
     }
 
     [Fact]
