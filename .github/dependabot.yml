@@ -14,6 +14,15 @@ updates:
       dotnet:
         patterns: ['*']
         update-types: [minor, patch]
+    ignore:
+      # ASP.NET Core / EF Core packages must match the project's target framework (net10.0).
+      # Move them together with TargetFramework and the Docker images, not one PR at a time.
+      - dependency-name: 'Microsoft.AspNetCore.*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'Microsoft.EntityFrameworkCore.*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'Npgsql.EntityFrameworkCore.PostgreSQL'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /src/droneaid-barcelona-web
     schedule:
@@ -56,6 +65,13 @@ updates:
     directory: /src/DroneAid.Barcelona.Api
     schedule:
       interval: monthly
+    ignore:
+      # The SDK and runtime images must match the project's target framework (net10.0);
+      # change them together with TargetFramework, not on their own.
+      - dependency-name: dotnet/sdk
+        update-types: ['version-update:semver-major']
+      - dependency-name: dotnet/aspnet
+        update-types: ['version-update:semver-major']
     # Supply-chain safety: don't open a PR for a release until it has been public for 90 days
     # (the maximum Dependabot allows). Security updates ignore the cooldown and arrive immediately.
     cooldown:
