@@ -42,7 +42,7 @@ touched, so it is safe to run while `docker compose up` is running.
 ./scripts/run-e2e.ps1 -Down                                   # remove a kept stack
 ```
 
-Requirements: Docker Desktop running, Node.js, and Google Chrome (Playwright uses
+Requirements: Docker Desktop running, Node.js (24 or newer; Angular 22 needs 22.22.3+, 24.15+ or 26+), and Google Chrome (Playwright uses
 the installed Chrome; set `E2E_BROWSER_CHANNEL` to use another channel). The first
 run installs the packages in `e2e/`. After a failure, open the report with
 `npx playwright show-report` from `e2e/` (screenshots and traces are kept for

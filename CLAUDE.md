@@ -18,7 +18,7 @@ Catalan); code, docs and commits are in **English**.
 
 ## Stack
 
-.NET 9 · ASP.NET Core API (MVC controllers) · EF Core + PostgreSQL · Angular 19 (static files served by Caddy, `/api`
+.NET 9 · ASP.NET Core API (MVC controllers) · EF Core + PostgreSQL · Angular 22 (static files served by Caddy, `/api`
 proxied to the API) · xUnit (unit + `WebApplicationFactory` integration tests) · Playwright e2e · Docker Compose.
 Hosting: Contabo VPS + Coolify.
 
