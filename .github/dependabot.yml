@@ -6,6 +6,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Supply-chain safety: don't open a PR for a release until it has been public for 90 days
+    # (the maximum Dependabot allows). Security updates ignore the cooldown and arrive immediately.
+    cooldown:
+      default-days: 90
     groups:
       dotnet:
         patterns: ['*']
@@ -14,6 +18,10 @@ updates:
     directory: /src/droneaid-barcelona-web
     schedule:
       interval: monthly
+    # Supply-chain safety: don't open a PR for a release until it has been public for 90 days
+    # (the maximum Dependabot allows). Security updates ignore the cooldown and arrive immediately.
+    cooldown:
+      default-days: 90
     groups:
       web:
         patterns: ['*']
@@ -22,6 +30,10 @@ updates:
     directory: /e2e
     schedule:
       interval: monthly
+    # Supply-chain safety: don't open a PR for a release until it has been public for 90 days
+    # (the maximum Dependabot allows). Security updates ignore the cooldown and arrive immediately.
+    cooldown:
+      default-days: 90
     groups:
       e2e:
         patterns: ['*']
@@ -30,11 +42,23 @@ updates:
     directory: /src/DroneAid.Barcelona.Api
     schedule:
       interval: monthly
+    # Supply-chain safety: don't open a PR for a release until it has been public for 90 days
+    # (the maximum Dependabot allows). Security updates ignore the cooldown and arrive immediately.
+    cooldown:
+      default-days: 90
   - package-ecosystem: docker
     directory: /src/droneaid-barcelona-web
     schedule:
       interval: monthly
+    # Supply-chain safety: don't open a PR for a release until it has been public for 90 days
+    # (the maximum Dependabot allows). Security updates ignore the cooldown and arrive immediately.
+    cooldown:
+      default-days: 90
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    # Supply-chain safety: don't open a PR for a release until it has been public for 90 days
+    # (the maximum Dependabot allows). Security updates ignore the cooldown and arrive immediately.
+    cooldown:
+      default-days: 90
