@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ComponentInput } from '../core/models';
@@ -96,6 +96,7 @@ export function readComponents(array: FormArray<ComponentGroup>): ComponentInput
       ＋ {{ i18n.t('editor.add') }}
     </button>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .editor-row {
       align-items: start;

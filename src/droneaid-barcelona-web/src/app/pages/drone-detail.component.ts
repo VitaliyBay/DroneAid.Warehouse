@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -18,6 +18,7 @@ const COLLAPSED_COMPONENTS = 7;
 @Component({
   selector: 'app-drone-detail',
   imports: [ReactiveFormsModule, RouterLink, ComponentsEditorComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="crumbs"><a routerLink="/drones">← {{ i18n.t('detail.allDrones') }}</a></div>
 

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { I18nService, Language, LANGUAGES } from './i18n.service';
 
@@ -17,6 +17,7 @@ import { I18nService, Language, LANGUAGES } from './i18n.service';
       }
     </select>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .lang-select {
       background: transparent;

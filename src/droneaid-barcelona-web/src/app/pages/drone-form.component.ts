@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -16,6 +16,7 @@ import {
 @Component({
   selector: 'app-drone-form',
   imports: [ReactiveFormsModule, RouterLink, ComponentsEditorComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="crumbs">
       <a [routerLink]="editing() ? ['/drones', id] : ['/drones']">← {{ editing() ? i18n.t('form.backToDrone') : i18n.t('form.allDrones') }}</a>
