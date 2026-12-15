@@ -38,6 +38,8 @@ updates:
       # karma-jasmine and karma-jasmine-html-reporter only accept jasmine-core 4/5.
       - dependency-name: jasmine-core
         update-types: ['version-update:semver-major']
+      - dependency-name: '@types/jasmine'
+        update-types: ['version-update:semver-major']
       # Angular 19 supports TypeScript < 5.9 only.
       - dependency-name: typescript
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
