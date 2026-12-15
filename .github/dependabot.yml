@@ -28,21 +28,18 @@ updates:
         update-types: [minor, patch]
     ignore:
       # Angular packages must move together; upgrade deliberately with `ng update`, not one PR per package.
-      # Angular 19 also needs zone.js ~0.15 (0.16 fails npm's peer check).
       - dependency-name: '@angular/*'
         update-types: ['version-update:semver-major']
       - dependency-name: '@angular-devkit/*'
         update-types: ['version-update:semver-major']
-      - dependency-name: zone.js
+      # Each Angular major supports a specific TypeScript range (Angular 22: 6.0.x); TypeScript 7 is not supported yet.
+      - dependency-name: typescript
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
-      # karma-jasmine and karma-jasmine-html-reporter only accept jasmine-core 4/5.
+      # karma-jasmine 5.1 breaks with jasmine-core 7 ("Cannot assign to read only property 'describe'"); stay on 6.
       - dependency-name: jasmine-core
         update-types: ['version-update:semver-major']
       - dependency-name: '@types/jasmine'
         update-types: ['version-update:semver-major']
-      # Angular 19 supports TypeScript < 5.9 only.
-      - dependency-name: typescript
-        update-types: ['version-update:semver-major', 'version-update:semver-minor']
   - package-ecosystem: npm
     directory: /e2e
     schedule:

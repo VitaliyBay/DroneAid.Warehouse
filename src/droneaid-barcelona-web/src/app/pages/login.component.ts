@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -9,6 +9,7 @@ import { LanguageSwitcherComponent } from '../i18n/language-switcher.component';
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, LanguageSwitcherComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="login">
       <div class="login-hero">

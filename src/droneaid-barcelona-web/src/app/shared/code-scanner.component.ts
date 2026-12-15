@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, HostListener, inject, OnDestroy, output, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, inject, OnDestroy, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import type { IScannerControls } from '@zxing/browser';
 import type { DecodeHintType } from '@zxing/library';
 
@@ -73,6 +73,7 @@ type ScanState = 'starting' | 'scanning' | 'unavailable';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .backdrop {
       align-items: center;

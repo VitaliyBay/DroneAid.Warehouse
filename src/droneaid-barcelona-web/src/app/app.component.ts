@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 
 import { AuthService } from './core/auth.service';
@@ -8,6 +8,7 @@ import { LanguageSwitcherComponent } from './i18n/language-switcher.component';
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, LanguageSwitcherComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (auth.user(); as user) {
       <header class="da-appbar">
