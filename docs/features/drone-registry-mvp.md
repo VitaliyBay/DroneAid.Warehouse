@@ -153,7 +153,8 @@ translated by the web app; see [Localization](localization.md)) with 400 (invali
 - Each status and type chip shows how many drones in the whole registry have it
   (`GET /api/drones/summary`, which also returns `analog` and `digital`). While a
   filter or search is active, the toolbar shows "Showing N of M": the drones
-  that match, out of all drones.
+  that match, out of all drones (hidden while the list is loading, so it never
+  shows the count of the previous filter).
 - The list opens with all drones in workflow order (to order first, delivered last), so the stage of every drone is visible at a glance. Results page or scroll
   sensibly as the fleet grows.
 - Selecting a row opens the detail page; the detail page has an edit action
