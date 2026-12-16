@@ -33,7 +33,7 @@ MVP experience.
 
 | Field | Rules |
 | --- | --- |
-| Code | Required, unique, entered manually (for example `DABCN0001`). Compared case-insensitively. May be edited later; uniqueness is re-checked. |
+| Code | Required, unique. When adding a drone the form shows the fixed prefix `DABCN` and the user types only the number: `21` or `.21` gives `DABCN0021` (digits only, padded to four, at most six). A scanned code with another shape is kept as plain text; editing a drone shows the full code as text (for example `DABCN0001`). Compared case-insensitively. May be edited later; uniqueness is re-checked. |
 | Nickname | Required, free text. Need not be unique, but the form warns about duplicates. |
 | Type | Required: `Analog` or `Digital`. Drives the default component list. |
 | Status | One of the MVP statuses below. |

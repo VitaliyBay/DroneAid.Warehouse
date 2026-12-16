@@ -1,22 +1,29 @@
 import { expect, Page, test } from '@playwright/test';
 
-import { createDroneViaApi, signInQuietly, uniqueCode } from './support';
+import { createDroneViaApi, signInQuietly } from './support';
 
 test.beforeEach(async ({ page }) => {
   await signInQuietly(page);
 });
 
-async function addDroneThroughForm(page: Page, code: string, nickname: string, type: 'Analog' | 'Digital') {
+/** A six-digit number that is unlikely to collide with drones from earlier runs. */
+function uniqueNumber(): string {
+  return String(100000 + Math.floor(Math.random() * 899999));
+}
+
+async function addDroneThroughForm(page: Page, number: string, nickname: string, type: 'Analog' | 'Digital') {
   await page.goto('/drones/new');
-  await page.locator('#code').fill(code);
+  await page.locator('#code').fill(number);
   await page.locator('#nickname').fill(nickname);
   await page.getByRole('button', { name: new RegExp(`^${type}`) }).click();
 }
 
 test.describe('Drone registry', () => {
   test('creates a Digital drone with the default components and opens its detail page', async ({ page }) => {
-    const code = uniqueCode();
-    await addDroneThroughForm(page, code, 'Falcon', 'Digital');
+    const number = uniqueNumber();
+    const code = `DABCN${number}`;
+    await addDroneThroughForm(page, number, 'Falcon', 'Digital');
+    await expect(page.locator('.code-prefix')).toHaveText('DABCN');
 
     const names = await page.locator('input[id^="cn-"]').evaluateAll((inputs) =>
       inputs.map((input) => (input as HTMLInputElement).value)
@@ -44,13 +51,22 @@ test.describe('Drone registry', () => {
   });
 
   test('rejects a duplicate drone code with a clear message', async ({ page, request }) => {
-    const existing = await createDroneViaApi(request, 'Analog');
+    const number = uniqueNumber();
+    const created = await request.post('/api/drones', { data: { code: `DABCN${number}`, nickname: `Dup ${number}`, type: 'Analog' } });
+    expect(created.ok()).toBeTruthy();
 
-    await addDroneThroughForm(page, existing.code.toLowerCase(), 'Copy', 'Analog');
+    await addDroneThroughForm(page, number, 'Copy', 'Analog');
     await page.getByRole('button', { name: 'Save drone' }).click();
 
     await expect(page.getByRole('alert')).toContainText('already exists');
     await expect(page).toHaveURL(/\/drones\/new$/);
+  });
+
+  test('completes a short number with the DABCN prefix and zeros', async ({ page }) => {
+    await page.goto('/drones/new');
+    await page.locator('#code').fill('.21');
+    await expect(page.locator('#code')).toHaveValue('21');
+    await expect(page.getByText('DABCN0021')).toBeVisible();
   });
 
   test('requires a code, a nickname and a type', async ({ page }) => {

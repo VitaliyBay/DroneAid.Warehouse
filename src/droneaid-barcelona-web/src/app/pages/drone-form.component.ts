@@ -1,8 +1,9 @@
 import { Component, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { buildDroneCode, DRONE_CODE_PREFIX, sanitizeCodeNumber, splitDroneCode } from '../core/drone-code';
 import { DroneIdentity, DroneService } from '../core/drone.service';
 import { ComponentInput, DRONE_STATUSES, DRONE_TYPES, DroneDetail, DroneType } from '../core/models';
 import { I18nService } from '../i18n/i18n.service';
@@ -34,11 +35,18 @@ import {
 
         <div class="da-field">
           <label for="code">{{ i18n.t('form.code') }}</label>
-          <input id="code" class="da-input" formControlName="code" placeholder="DABCN0001" autocomplete="off" [attr.aria-invalid]="invalid('code')" />
+          @if (prefixMode()) {
+            <div class="code-input" [class.invalid]="invalid('code')">
+              <span class="code-prefix" aria-hidden="true">{{ prefix }}</span>
+              <input id="code" class="da-input" [formControl]="codeNumber" inputmode="numeric" placeholder="0021" autocomplete="off" maxlength="7" [attr.aria-invalid]="invalid('code')" [attr.aria-label]="prefix + ' ' + i18n.t('form.code')" />
+            </div>
+          } @else {
+            <input id="code" class="da-input" formControlName="code" placeholder="DABCN0001" autocomplete="off" [attr.aria-invalid]="invalid('code')" />
+          }
           @if (invalid('code')) {
             <span class="da-error">{{ i18n.t('form.codeError') }}</span>
           } @else {
-            <span class="da-hint">{{ i18n.t('form.codeHint') }}</span>
+            <span class="da-hint">{{ prefixMode() ? i18n.t('form.codePrefixHint', { code: previewCode() }) : i18n.t('form.codeHint') }}</span>
           }
         </div>
 
@@ -117,6 +125,10 @@ export class DroneFormComponent implements OnInit {
 
   readonly id = this.route.snapshot.paramMap.get('id');
   readonly editing = signal(!!this.id);
+  readonly prefix = DRONE_CODE_PREFIX;
+  readonly prefixMode = signal(!this.route.snapshot.paramMap.get('id'));
+  readonly previewCode = signal('');
+  readonly codeNumber = new FormControl('', { nonNullable: true });
   readonly types = DRONE_TYPES;
   readonly statuses = DRONE_STATUSES;
 
@@ -148,8 +160,17 @@ export class DroneFormComponent implements OnInit {
 
     const scannedCode = this.route.snapshot.queryParamMap.get('code');
     if (!this.id && scannedCode) {
-      this.form.patchValue({ code: scannedCode.trim().slice(0, 50) });
+      const number = splitDroneCode(scannedCode);
+      if (number) {
+        this.codeNumber.setValue(number);
+        this.applyCodeNumber();
+      } else {
+        // A scanned code with another shape is kept as it is, in a plain text field.
+        this.prefixMode.set(false);
+        this.form.patchValue({ code: scannedCode.trim().slice(0, 50) });
+      }
     }
+    this.codeNumber.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.applyCodeNumber());
 
     if (this.id) {
       this.service.get(this.id).subscribe({
@@ -160,6 +181,17 @@ export class DroneFormComponent implements OnInit {
         error: (error: unknown) => this.loadError.set(this.i18n.error(error, 'form.loadFailed'))
       });
     }
+  }
+
+  private applyCodeNumber(): void {
+    const digits = sanitizeCodeNumber(this.codeNumber.value);
+    if (digits !== this.codeNumber.value) {
+      this.codeNumber.setValue(digits, { emitEvent: false });
+    }
+    const code = buildDroneCode(digits);
+    this.previewCode.set(code);
+    this.form.controls.code.setValue(code);
+    this.form.controls.code.markAsDirty();
   }
 
   invalid(name: 'code' | 'nickname' | 'type'): boolean {
@@ -179,6 +211,7 @@ export class DroneFormComponent implements OnInit {
   }
 
   save(): void {
+    this.codeNumber.markAsTouched();
     if (this.form.invalid || (!this.editing() && this.components.invalid)) {
       this.form.markAllAsTouched();
       this.components.markAllAsTouched();

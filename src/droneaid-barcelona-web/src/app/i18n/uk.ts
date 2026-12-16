@@ -141,6 +141,7 @@ export const uk: Messages = {
   'form.code': 'Код дрона',
   'form.codeError': 'Введіть код дрона (до 50 символів).',
   'form.codeHint': 'Має бути унікальним.',
+  'form.codePrefixHint': 'Повний код: {code}. Введіть лише номер.',
   'form.nickname': 'Прізвисько',
   'form.nicknamePlaceholder': 'Наприклад, Сокіл',
   'form.nicknameError': 'Введіть прізвисько (до 100 символів).',

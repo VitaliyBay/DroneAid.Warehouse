@@ -53,6 +53,7 @@ test.describe('Drone code scanning', () => {
     await expect(page.getByRole('status')).toContainText(`No drone has the code ${code}`);
     await page.getByRole('link', { name: /Add a drone with this code/ }).click();
     await expect(page).toHaveURL(/\/drones\/new\?code=/);
+    // A scanned code that does not start with DABCN stays editable as plain text.
     await expect(page.locator('#code')).toHaveValue(code);
   });
 

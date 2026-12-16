@@ -141,6 +141,7 @@ export const es: Messages = {
   'form.code': 'Código del dron',
   'form.codeError': 'Introduce el código del dron (hasta 50 caracteres).',
   'form.codeHint': 'Debe ser único.',
+  'form.codePrefixHint': 'Código completo: {code}. Escribe solo el número.',
   'form.nickname': 'Apodo',
   'form.nicknamePlaceholder': 'Por ejemplo, Halcón',
   'form.nicknameError': 'Introduce un apodo (hasta 100 caracteres).',
