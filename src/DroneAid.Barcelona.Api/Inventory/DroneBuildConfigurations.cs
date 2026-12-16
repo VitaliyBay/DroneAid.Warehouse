@@ -57,11 +57,11 @@ public static class DroneBuildConfigurations
             ])
     ];
 
-    /// <summary>Every component name the default lists use, for the name drop-down.</summary>
-    public static IReadOnlyList<string> ComponentNames { get; } =
+    /// <summary>Every (component name, model or note) pair the default lists use, for the editor drop-downs.</summary>
+    public static IReadOnlyList<(string Name, string? Model)> ComponentModels { get; } =
         All.SelectMany(item => item.Requirements)
-            .Select(item => item.ComponentName)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(item => (item.ComponentName, item.Detail))
+            .Distinct()
             .ToArray();
 
     public static DroneBuildConfiguration? Find(string configurationId) =>

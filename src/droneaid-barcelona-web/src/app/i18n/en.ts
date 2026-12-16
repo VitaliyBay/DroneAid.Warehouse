@@ -170,6 +170,8 @@ export const en = {
   'editor.chooseName': 'Choose a component',
   'editor.otherName': 'Other (type a name)',
   'editor.pickFromList': 'Choose from list',
+  'editor.noDetail': 'No model or note',
+  'editor.otherDetail': 'Other (type a note)',
   'editor.detail': 'Model or note',
   'editor.detailPlaceholder': 'Model or note (optional)',
   'editor.quantity': 'Quantity',

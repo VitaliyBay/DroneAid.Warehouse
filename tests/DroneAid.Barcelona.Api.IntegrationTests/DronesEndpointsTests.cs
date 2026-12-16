@@ -224,7 +224,7 @@ public sealed class DronesEndpointsTests
     }
 
     [Fact]
-    public async Task Component_names_endpoint_lists_catalog_names_and_names_used_on_drones()
+    public async Task Component_catalog_lists_names_with_the_models_known_for_them()
     {
         using var factory = new ApiFactory();
         var client = factory.CreateClient();
@@ -235,18 +235,28 @@ public sealed class DronesEndpointsTests
                 code = "DABCN0001",
                 nickname = "Falcon",
                 type = "Analog",
-                components = new[] { new { name = "Gimbal", detail = (string?)null, quantity = 1 } }
+                components = new[]
+                {
+                    new { name = "Gimbal", detail = (string?)"Generic 2-axis gimbal", quantity = 1 },
+                    new { name = "Receiver", detail = (string?)"Custom ELRS receiver", quantity = 1 }
+                }
             });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var names = (await (await client.GetAsync("/api/drones/component-names")).ReadJsonAsync())
-            .EnumerateArray().Select(item => item.GetString()).ToArray();
+        var catalog = (await (await client.GetAsync("/api/drones/component-catalog")).ReadJsonAsync())
+            .EnumerateArray()
+            .ToDictionary(
+                item => item.GetProperty("name").GetString()!,
+                item => item.GetProperty("models").EnumerateArray().Select(model => model.GetString()!).ToArray());
 
-        Assert.Contains("Frame", names);
-        Assert.Contains("Servo", names);
-        Assert.Contains("Gimbal", names);
-        Assert.Equal(names.Length, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(names.OrderBy(name => name, StringComparer.OrdinalIgnoreCase), names);
+        Assert.Contains("Frame", catalog.Keys);
+        Assert.Contains("Servo", catalog.Keys);
+        Assert.Contains(catalog["Servo"], model => model.Contains("ES3054"));
+        Assert.Equal(["Generic 2-axis gimbal"], catalog["Gimbal"]);
+        Assert.Contains(catalog["Receiver"], model => model.Contains("BR4"));
+        Assert.Contains(catalog["Receiver"], model => model.Contains("ELRS915"));
+        Assert.Contains("Custom ELRS receiver", catalog["Receiver"]);
+        Assert.Equal(catalog.Keys.OrderBy(name => name, StringComparer.OrdinalIgnoreCase), catalog.Keys);
     }
 
     [Fact]

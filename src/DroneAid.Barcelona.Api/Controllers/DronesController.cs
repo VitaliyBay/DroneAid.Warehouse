@@ -82,26 +82,38 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
         Ok(DefaultComponentsFor(type));
 
     /// <summary>
-    /// Component names to choose from in the editor: the names of the default lists plus any name already
-    /// used on a drone, so a drone keeps showing its own parts. Sorted, without case-insensitive duplicates.
+    /// What the editor drop-downs offer: every component name of the default lists and every name already
+    /// used on a drone, each with the models or notes known for it (default lists plus those used on drones).
+    /// Sorted, without case-insensitive duplicates.
     /// </summary>
-    [HttpGet("component-names")]
-    public async Task<ActionResult<IReadOnlyList<string>>> ComponentNames(CancellationToken cancellationToken)
+    [HttpGet("component-catalog")]
+    public async Task<ActionResult<IReadOnlyList<ComponentCatalogEntry>>> ComponentCatalog(CancellationToken cancellationToken)
     {
         var used = await database.DroneComponents
             .AsNoTracking()
-            .Select(item => item.Name)
+            .Select(item => new { item.Name, item.Detail })
             .Distinct()
             .ToListAsync(cancellationToken);
 
-        var names = DroneBuildConfigurations.ComponentNames
-            .Concat(used)
-            .Select(name => name.Trim())
-            .Where(name => name.Length > 0)
-            .DistinctBy(name => name, StringComparer.OrdinalIgnoreCase)
-            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+        var pairs = DroneBuildConfigurations.ComponentModels
+            .Concat(used.Select(item => (item.Name, item.Detail)))
+            .Select(pair => (Name: pair.Name.Trim(), Model: pair.Item2?.Trim()))
+            .Where(pair => pair.Name.Length > 0)
             .ToList();
-        return Ok(names);
+
+        var catalog = pairs
+            .GroupBy(pair => pair.Name, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new ComponentCatalogEntry(
+                group.First().Name,
+                group.Select(pair => pair.Model)
+                    .Where(model => !string.IsNullOrEmpty(model))
+                    .Select(model => model!)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(model => model, StringComparer.OrdinalIgnoreCase)
+                    .ToList()))
+            .ToList();
+        return Ok(catalog);
     }
 
     [HttpGet("{id:guid}")]

@@ -110,3 +110,9 @@ export interface DroneFilters {
   status: DroneStatus | '';
   type: DroneType | '';
 }
+
+/** A component name with the models or notes known for it. */
+export interface ComponentCatalogEntry {
+  name: string;
+  models: string[];
+}

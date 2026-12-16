@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import {
+  ComponentCatalogEntry,
   ComponentInput,
   DroneDetail,
   DroneFilters,
@@ -60,8 +61,8 @@ export class DroneService {
     return this.http.get<ComponentInput[]>(`${this.base}/default-components/${type}`);
   }
 
-  componentNames(): Observable<string[]> {
-    return this.http.get<string[]>(`${this.base}/component-names`);
+  componentCatalog(): Observable<ComponentCatalogEntry[]> {
+    return this.http.get<ComponentCatalogEntry[]>(`${this.base}/component-catalog`);
   }
 
   get(id: string): Observable<DroneDetail> {
