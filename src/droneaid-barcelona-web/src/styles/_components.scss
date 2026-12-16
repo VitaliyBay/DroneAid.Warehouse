@@ -283,6 +283,14 @@
     border-color: var(--da-primary);
     color: #fff;
   }
+
+  // Number of drones behind the chip, shown beside its label.
+  .chip-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    margin-left: 0.4rem;
+    opacity: 0.75;
+  }
 }
 
 // Number/badge square (brand "number badge")

@@ -13,7 +13,8 @@ import {
   DroneSummary,
   DroneType,
   statusClass,
-  countFor
+  countFor,
+  countForType
 } from '../core/models';
 import { extractDroneCode } from '../core/scan-code';
 import { I18nService } from '../i18n/i18n.service';
@@ -64,22 +65,33 @@ import { CodeScannerComponent } from '../shared/code-scanner.component';
       <div class="filters">
         <div class="filter-group" role="group" [attr.aria-label]="i18n.t('list.filterStatus')">
           <span class="filter-label">{{ i18n.t('list.filterStatus') }}</span>
-          <button type="button" class="da-chip" [attr.aria-pressed]="status() === ''" (click)="setStatus('')">{{ i18n.t('list.filterAll') }}</button>
+          <button type="button" class="da-chip" [attr.aria-pressed]="status() === ''" (click)="setStatus('')">
+            {{ i18n.t('list.filterAll') }}@if (summary(); as s) {<span class="chip-count">{{ s.total }}</span>}
+          </button>
           @for (item of statuses; track item.value) {
             <button type="button" class="da-chip" [attr.aria-pressed]="status() === item.value" (click)="setStatus(item.value)">
-              {{ statusText(item.value) }}
+              {{ statusText(item.value) }}@if (summary(); as s) {<span class="chip-count">{{ countOf(s, item.value) }}</span>}
             </button>
           }
         </div>
         <div class="filter-group" role="group" [attr.aria-label]="i18n.t('list.filterType')">
           <span class="filter-label">{{ i18n.t('list.filterType') }}</span>
-          <button type="button" class="da-chip" [attr.aria-pressed]="type() === ''" (click)="setType('')">{{ i18n.t('list.filterAll') }}</button>
+          <button type="button" class="da-chip" [attr.aria-pressed]="type() === ''" (click)="setType('')">
+            {{ i18n.t('list.filterAll') }}@if (summary(); as s) {<span class="chip-count">{{ s.total }}</span>}
+          </button>
           @for (item of types; track item) {
-            <button type="button" class="da-chip" [attr.aria-pressed]="type() === item" (click)="setType(item)">{{ typeText(item) }}</button>
+            <button type="button" class="da-chip" [attr.aria-pressed]="type() === item" (click)="setType(item)">
+              {{ typeText(item) }}@if (summary(); as s) {<span class="chip-count">{{ countOfType(s, item) }}</span>}
+            </button>
           }
         </div>
         @if (hasFilters()) {
           <button type="button" class="da-btn da-btn-ghost da-btn-small" (click)="clear()">{{ i18n.t('list.clearFilters') }}</button>
+        }
+        @if (hasFilters() && summary(); as s) {
+          <p class="filter-result" role="status" data-testid="filter-result">
+            {{ i18n.t('list.showing', { shown: drones().length, total: s.total }) }}
+          </p>
         }
       </div>
     </div>
@@ -154,6 +166,7 @@ export class DronesListComponent {
   readonly types = DRONE_TYPES;
   readonly statusClass = statusClass;
   readonly countOf = countFor;
+  readonly countOfType = countForType;
 
   readonly search = new FormControl('', { nonNullable: true });
   readonly status = signal<DroneStatus | ''>('');

@@ -65,6 +65,11 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
             .GroupBy(drone => drone.Status)
             .Select(group => new { Status = group.Key, Count = group.Count() })
             .ToListAsync(cancellationToken);
+        var typeCounts = await database.Drones.AsNoTracking()
+            .GroupBy(drone => drone.Type)
+            .Select(group => new { Type = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+        int CountOfType(DroneType type) => typeCounts.Where(item => item.Type == type).Sum(item => item.Count);
         int CountOf(DroneStatus status) => counts.Where(item => item.Status == status).Sum(item => item.Count);
         return Ok(new DroneStatusSummaryResponse(
             counts.Sum(item => item.Count),
@@ -74,7 +79,9 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
             CountOf(DroneStatus.NeedsRepair),
             CountOf(DroneStatus.AwaitingShipment),
             CountOf(DroneStatus.Shipped),
-            CountOf(DroneStatus.Delivered)));
+            CountOf(DroneStatus.Delivered),
+            CountOfType(DroneType.Analog),
+            CountOfType(DroneType.Digital)));
     }
 
     [HttpGet("default-components/{type}")]

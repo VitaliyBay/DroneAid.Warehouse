@@ -55,6 +55,7 @@ export const uk: Messages = {
   'list.filterStatus': 'Статус',
   'list.filterType': 'Тип',
   'list.filterAll': 'Усі',
+  'list.showing': 'Показано {shown} з {total}',
   'list.clearFilters': 'Скинути фільтри',
   'list.loading': 'Завантаження дронів…',
   'list.loadError': 'Не вдалося завантажити дрони. Перевірте, чи працює API, і спробуйте ще раз.',

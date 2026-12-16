@@ -57,6 +57,7 @@ export const en = {
   'list.filterStatus': 'Status',
   'list.filterType': 'Type',
   'list.filterAll': 'All',
+  'list.showing': 'Showing {shown} of {total}',
   'list.clearFilters': 'Clear filters',
   'list.loading': 'Loading drones…',
   'list.loadError': 'We could not load the drones. Check that the API is running and try again.',

@@ -211,6 +211,8 @@ public sealed class DronesControllerTests
         Assert.Equal(1, value.NeedsRepair);
         Assert.Equal(0, value.InTesting);
         Assert.Equal(0, value.ToOrder + value.AwaitingShipment + value.Shipped + value.Delivered);
+        Assert.Equal(2, value.Analog);
+        Assert.Equal(1, value.Digital);
     }
 
     [Fact]

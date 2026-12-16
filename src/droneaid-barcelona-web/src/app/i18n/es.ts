@@ -55,6 +55,7 @@ export const es: Messages = {
   'list.filterStatus': 'Estado',
   'list.filterType': 'Tipo',
   'list.filterAll': 'Todos',
+  'list.showing': 'Mostrando {shown} de {total}',
   'list.clearFilters': 'Quitar filtros',
   'list.loading': 'Cargando drones…',
   'list.loadError': 'No hemos podido cargar los drones. Comprueba que la API está en marcha e inténtalo de nuevo.',

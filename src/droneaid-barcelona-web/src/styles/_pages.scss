@@ -185,6 +185,12 @@
   text-transform: uppercase;
 }
 
+.filter-result {
+  color: var(--da-text-muted);
+  font-weight: 700;
+  margin: 0 0 0 auto;
+}
+
 .drones {
   display: grid;
   gap: var(--da-space-4);
