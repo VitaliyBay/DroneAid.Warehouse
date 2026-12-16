@@ -141,6 +141,7 @@ export const ca: Messages = {
   'form.code': 'Codi del dron',
   'form.codeError': 'Introdueix el codi del dron (fins a 50 caràcters).',
   'form.codeHint': 'Ha de ser únic.',
+  'form.codePrefixHint': 'Codi complet: {code}. Escriu només el número.',
   'form.nickname': 'Sobrenom',
   'form.nicknamePlaceholder': 'Per exemple, Falcó',
   'form.nicknameError': 'Introdueix un sobrenom (fins a 100 caràcters).',

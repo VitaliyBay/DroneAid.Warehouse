@@ -625,3 +625,27 @@
     padding: 0 var(--da-space-3);
   }
 }
+
+.code-input {
+  align-items: stretch;
+  display: flex;
+
+  .code-prefix {
+    align-items: center;
+    background: var(--da-surface-muted, rgba(0, 0, 0, 0.05));
+    border: 1px solid var(--da-border, currentColor);
+    border-right: 0;
+    border-radius: var(--da-radius, 0.5rem) 0 0 var(--da-radius, 0.5rem);
+    display: inline-flex;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 0 0.75rem;
+  }
+
+  .da-input {
+    border-bottom-left-radius: 0;
+    border-top-left-radius: 0;
+    flex: 1;
+    min-width: 0;
+  }
+}

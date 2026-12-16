@@ -143,6 +143,7 @@ export const en = {
   'form.code': 'Drone code',
   'form.codeError': 'Enter the drone code (up to 50 characters).',
   'form.codeHint': 'Must be unique.',
+  'form.codePrefixHint': 'Full code: {code}. Type only the number.',
   'form.nickname': 'Nickname',
   'form.nicknamePlaceholder': 'For example, Falcon',
   'form.nicknameError': 'Enter a nickname (up to 100 characters).',
