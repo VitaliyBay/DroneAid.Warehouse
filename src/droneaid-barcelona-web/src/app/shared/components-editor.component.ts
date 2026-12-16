@@ -2,7 +2,7 @@ import { Component, inject, input, OnInit, signal, ChangeDetectionStrategy } fro
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { DroneService } from '../core/drone.service';
-import { ComponentInput } from '../core/models';
+import { ComponentCatalogEntry, ComponentInput } from '../core/models';
 import { I18nService } from '../i18n/i18n.service';
 
 export type ComponentGroup = FormGroup<{
@@ -78,12 +78,25 @@ export function readComponents(array: FormArray<ComponentGroup>): ComponentInput
           </div>
           <div class="da-field">
             <label class="da-visually-hidden" [for]="'cd-' + i">{{ i18n.t('editor.detail') }}</label>
-            <input
-              class="da-input"
-              [id]="'cd-' + i"
-              formControlName="detail"
-              [placeholder]="i18n.t('editor.detailPlaceholder')"
-            />
+            @if (isCustomDetail(row)) {
+              <input
+                class="da-input"
+                [id]="'cd-' + i"
+                formControlName="detail"
+                [placeholder]="i18n.t('editor.detailPlaceholder')"
+              />
+              <button type="button" class="da-btn da-btn-ghost da-btn-small pick-list" (click)="useDetailList(row)">
+                {{ i18n.t('editor.pickFromList') }}
+              </button>
+            } @else {
+              <select class="da-select" [id]="'cd-' + i" (change)="pickDetail(row, $event)">
+                <option value="" [selected]="!row.controls.detail.value">{{ i18n.t('editor.noDetail') }}</option>
+                @for (model of modelsFor(row); track model) {
+                  <option [value]="model" [selected]="model === row.controls.detail.value">{{ model }}</option>
+                }
+                <option [value]="otherValue">{{ i18n.t('editor.otherDetail') }}</option>
+              </select>
+            }
           </div>
           <div class="da-field qty">
             <label class="da-visually-hidden" [for]="'cq-' + i">{{ i18n.t('editor.quantity') }}</label>
@@ -167,15 +180,55 @@ export class ComponentsEditorComponent implements OnInit {
   readonly rows = input.required<FormArray<ComponentGroup>>();
   readonly otherValue = '__other__';
 
-  /** Names offered in the drop-down; comes from the API so the catalog has a single source. */
-  readonly names = signal<string[]>([]);
+  /** Names and models offered in the drop-downs; they come from the API so the catalog has a single source. */
+  readonly catalog = signal<ComponentCatalogEntry[]>([]);
   private readonly custom = new WeakSet<ComponentGroup>();
+  private readonly customDetail = new WeakSet<ComponentGroup>();
+
+  names(): string[] {
+    return this.catalog().map((entry) => entry.name);
+  }
 
   ngOnInit(): void {
-    this.service.componentNames().subscribe({
-      next: (names) => this.names.set(names),
+    this.service.componentCatalog().subscribe({
+      next: (catalog) => this.catalog.set(catalog),
       error: () => undefined
     });
+  }
+
+  /** The models or notes known for the row's component name. */
+  modelsFor(row: ComponentGroup): string[] {
+    return this.modelsOf(row.controls.name.value);
+  }
+
+  private modelsOf(name: string): string[] {
+    const key = name.trim().toLowerCase();
+    return this.catalog().find((entry) => entry.name.toLowerCase() === key)?.models ?? [];
+  }
+
+  /** A row types its own model or note when the user asked for it, or when its text is not in the list. */
+  isCustomDetail(row: ComponentGroup): boolean {
+    const detail = row.controls.detail.value;
+    if (this.customDetail.has(row)) {
+      return true;
+    }
+    return !!detail && this.catalog().length > 0 && !this.modelsFor(row).some((model) => model.toLowerCase() === detail.toLowerCase());
+  }
+
+  pickDetail(row: ComponentGroup, event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value === this.otherValue) {
+      this.customDetail.add(row);
+      row.controls.detail.setValue('');
+    } else {
+      row.controls.detail.setValue(value);
+    }
+    row.controls.detail.markAsDirty();
+  }
+
+  useDetailList(row: ComponentGroup): void {
+    this.customDetail.delete(row);
+    row.controls.detail.setValue('');
   }
 
   /** A row types its own name when the user asked for it, or when its name is not in the list. */
@@ -196,6 +249,10 @@ export class ComponentsEditorComponent implements OnInit {
       this.custom.add(row);
       row.controls.name.setValue('');
     } else {
+      // A model of the old component does not fit the new one: clear it, but keep text the user typed.
+      if (this.modelsFor(row).includes(row.controls.detail.value)) {
+        row.controls.detail.setValue('');
+      }
       row.controls.name.setValue(value);
     }
     row.controls.name.markAsDirty();

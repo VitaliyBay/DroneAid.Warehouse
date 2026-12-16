@@ -84,9 +84,12 @@ from the supplier invoice (see
   antenna, and VTX pigtail cable.
 
 The component name is chosen from a drop-down. The list comes from
-`GET /api/drones/component-names`: the names of the default lists plus every
-name already used on a drone. "Other (type a name)" lets the user type a name
-that is not in the list. When the component catalog exists, this endpoint is
+`GET /api/drones/component-catalog`: the names of the default lists plus every
+name already used on a drone, each with the models or notes known for it. "Other (type a name)" lets the user type a name
+that is not in the list. The model or note is a drop-down too: it offers the
+models known for the chosen name (for example the BR4 or the ELRS915 for
+"Receiver"), "No model or note", and "Other (type a note)" for free text. When
+the component catalog exists, this endpoint is
 the one place to switch to it.
 
 Each component entry holds a name, an optional model or detail note, and a
@@ -119,7 +122,7 @@ the link, never the video).
 | `GET /api/drones?search=&status=&type=` | List drones (in workflow order), with open-issue and video counts. |
 | `GET /api/drones/summary` | Counts per status and per type for the list header and the filter chips. |
 | `GET /api/drones/default-components/{type}` | Standard components for `Analog` or `Digital`. |
-| `GET /api/drones/component-names` | Sorted component names for the editor drop-down (default-list names plus names used on drones). |
+| `GET /api/drones/component-catalog` | Sorted component names with their known models or notes, for the editor drop-downs (default-list entries plus those used on drones). |
 | `GET /api/drones/by-code/{code}` | Drone with components, issues, and videos for an exact code (case-insensitive); used by [code scanning](drone-code-scanning.md). 404 `drone.code.notFound` if none. |
 | `GET /api/drones/{id}` | Drone with components, issues, and videos. |
 | `POST /api/drones` | Create; components default from the type when omitted. |

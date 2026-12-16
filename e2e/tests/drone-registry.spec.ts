@@ -76,6 +76,28 @@ test.describe('Drone registry', () => {
     await expect(page.getByText('DABCN0021')).toBeVisible();
   });
 
+  test('offers the known models for a component and lets the user type another note', async ({ page }) => {
+    await page.goto('/drones/new');
+    await page.getByRole('button', { name: /^Digital/ }).click();
+    await expect(page.locator('select[id^="cn-"]').first()).toBeVisible();
+
+    // The default Receiver row: its model is chosen from a list.
+    const names = await page.locator('select[id^="cn-"]').evaluateAll((selects) =>
+      selects.map((select) => (select as HTMLSelectElement).value)
+    );
+    const index = names.indexOf('Receiver');
+    expect(index).toBeGreaterThanOrEqual(0);
+    const model = page.locator(`#cd-${index}`);
+    await expect(model).toHaveValue(/BR4/);
+    const options = await model.locator('option').allTextContents();
+    expect(options.some((text) => text.includes('ELRS915'))).toBeTruthy();
+    expect(options[0]).toBe('No model or note');
+
+    await model.selectOption({ label: 'Other (type a note)' });
+    await page.locator(`#cd-${index}`).fill('Spare receiver');
+    await expect(page.locator(`#cd-${index}`)).toHaveValue('Spare receiver');
+  });
+
   test('lets the user type a component name that is not in the list', async ({ page }) => {
     await page.goto('/drones/new');
     await page.getByRole('button', { name: /^Analog/ }).click();

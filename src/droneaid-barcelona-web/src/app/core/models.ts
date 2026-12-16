@@ -113,6 +113,12 @@ export interface DroneFilters {
   type: DroneType | '';
 }
 
+/** A component name with the models or notes known for it. */
+export interface ComponentCatalogEntry {
+  name: string;
+  models: string[];
+}
+
 /** How many drones have the given type, from the summary the API returns. */
 export function countForType(summary: DroneStatusSummary, type: DroneType): number {
   return type === 'Analog' ? summary.analog : summary.digital;
