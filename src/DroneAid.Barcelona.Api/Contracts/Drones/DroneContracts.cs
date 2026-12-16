@@ -71,7 +71,10 @@ public sealed record DroneDetailResponse(
 
 public sealed record DroneStatusSummaryResponse(
     int Total,
-    int Available,
+    int ToOrder,
+    int Assembled,
     int InTesting,
     int NeedsRepair,
-    int Unavailable);
+    int AwaitingShipment,
+    int Shipped,
+    int Delivered);

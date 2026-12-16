@@ -252,6 +252,16 @@
     color: var(--da-status-repair-fg);
   }
 
+  &.da-status-shipping {
+    background: var(--da-status-shipping-bg);
+    color: var(--da-status-shipping-fg);
+  }
+
+  &.da-status-delivered {
+    background: var(--da-status-delivered-bg);
+    color: var(--da-status-delivered-fg);
+  }
+
   &.da-status-unavailable {
     background: var(--da-status-unavailable-bg);
     color: var(--da-status-unavailable-fg);

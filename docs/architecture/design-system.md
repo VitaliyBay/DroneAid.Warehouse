@@ -61,10 +61,12 @@ colors. Add a new shared class here when two screens need it.
 
 | Status | Chip class | Colors |
 | --- | --- | --- |
-| Available | `da-status-available` | Blue text on light blue |
+| To order | `da-status-unavailable` | Grey-blue text on light grey |
+| Assembled | `da-status-available` | Blue text on light blue |
 | In testing | `da-status-testing` | Dark amber text on soft yellow |
 | Needs repair | `da-status-repair` | Dark red text on soft red |
-| Unavailable | `da-status-unavailable` | Grey-blue text on light grey |
+| Awaiting shipment, Shipped | `da-status-shipping` | Dark violet text on soft lavender |
+| Delivered | `da-status-delivered` | White text on dark blue |
 
 ## Component quick reference
 
@@ -86,7 +88,7 @@ colors. Add a new shared class here when two screens need it.
 <div class="da-grid">
   <article class="da-card da-card-interactive">
     <h3>Falcon</h3>
-    <span class="da-status da-status-available">Available</span>
+    <span class="da-status da-status-available">Assembled</span>
   </article>
 </div>
 ```

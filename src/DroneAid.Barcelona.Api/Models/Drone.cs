@@ -6,12 +6,16 @@ public enum DroneType
     Digital
 }
 
+/// <summary>The drone workflow, in order. The declaration order is the order lists are sorted in.</summary>
 public enum DroneStatus
 {
-    Available,
+    ToOrder,
+    Assembled,
     InTesting,
     NeedsRepair,
-    Unavailable
+    AwaitingShipment,
+    Shipped,
+    Delivered
 }
 
 public enum DroneIssueStatus
@@ -32,7 +36,7 @@ public sealed class Drone
 
     public DroneType Type { get; set; }
 
-    public DroneStatus Status { get; set; } = DroneStatus.Available;
+    public DroneStatus Status { get; set; } = DroneStatus.ToOrder;
 
     public DateTimeOffset StatusChangedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 

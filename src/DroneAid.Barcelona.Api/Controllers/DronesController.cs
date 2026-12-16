@@ -41,8 +41,7 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
         }
 
         var drones = await query
-            .OrderBy(drone => drone.Status == DroneStatus.Available ? 0 : 1)
-            .ThenBy(drone => drone.NormalizedCode)
+            .OrderBy(drone => drone.NormalizedCode)
             .Select(drone => new DroneSummaryResponse(
                 drone.Id,
                 drone.Code,
@@ -54,7 +53,9 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
                 drone.Videos.Count,
                 drone.UpdatedAtUtc))
             .ToListAsync(cancellationToken);
-        return Ok(drones);
+
+        // Workflow order first (the status is stored as text, so it is ordered here), then by code.
+        return Ok(drones.OrderBy(drone => drone.Status).ToList());
     }
 
     [HttpGet("summary")]
@@ -67,10 +68,13 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
         int CountOf(DroneStatus status) => counts.Where(item => item.Status == status).Sum(item => item.Count);
         return Ok(new DroneStatusSummaryResponse(
             counts.Sum(item => item.Count),
-            CountOf(DroneStatus.Available),
+            CountOf(DroneStatus.ToOrder),
+            CountOf(DroneStatus.Assembled),
             CountOf(DroneStatus.InTesting),
             CountOf(DroneStatus.NeedsRepair),
-            CountOf(DroneStatus.Unavailable)));
+            CountOf(DroneStatus.AwaitingShipment),
+            CountOf(DroneStatus.Shipped),
+            CountOf(DroneStatus.Delivered)));
     }
 
     [HttpGet("default-components/{type}")]
@@ -152,7 +156,7 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
             NormalizedCode = Normalize(code),
             Nickname = request.Nickname!.Trim(),
             Type = request.Type!.Value,
-            Status = request.Status ?? DroneStatus.Available
+            Status = request.Status ?? DroneStatus.ToOrder
         };
         drone.Components.AddRange(ToComponents(inputs));
         database.Drones.Add(drone);

@@ -137,7 +137,7 @@ export class DroneFormComponent implements OnInit {
     code: ['', [Validators.required, Validators.maxLength(50)]],
     nickname: ['', [Validators.required, Validators.maxLength(100)]],
     type: [null as DroneType | null, Validators.required],
-    status: ['Available' as DroneDetail['status']]
+    status: ['ToOrder' as DroneDetail['status']]
   });
 
   readonly original = signal<DroneDetail | null>(null);
@@ -227,7 +227,7 @@ export class DroneFormComponent implements OnInit {
       code: value.code!.trim(),
       nickname: value.nickname!.trim(),
       type: value.type!,
-      status: this.editing() ? value.status! : 'Available'
+      status: this.editing() ? value.status! : 'ToOrder'
     };
 
     if (this.id) {

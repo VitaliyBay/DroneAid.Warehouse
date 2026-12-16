@@ -6,7 +6,7 @@
 ## Goal
 
 The first release does one thing: let the team keep track of the drones it
-has. Users can see which drones are available, open any drone to see its
+has. Users can see the stage each drone is in, open any drone to see its
 status, nickname, components, known issues, and flight-test videos, and keep
 that information up to date. Everything else in the wider project vision
 (donations, requests, stock, assembly workflow, quality gates, shipment) is out
@@ -48,14 +48,22 @@ Statuses are set directly by the user, with no enforced transitions:
 
 | Status | Meaning |
 | --- | --- |
-| Available | Working and ready to be used or shipped. |
+| To order | The drone is planned and its parts still have to be ordered. |
+| Assembled | Built and ready for flight tests. |
 | In testing | Currently being flight-tested or checked. |
-| Needs repair | Has at least one problem to fix before it can be used. |
-| Unavailable | Not usable now (for example in transit, lost, or retired). |
+| Needs repair | Has at least one problem to fix before it can go on. |
+| Awaiting shipment | Tested and packed, waiting to be sent to the recipient. |
+| Shipped | On its way to the recipient. |
+| Delivered | Received by the recipient. |
 
-A new drone starts as `Available` unless the user selects another status.
-Changing a status records the date. The status list is deliberately small and
-is an open decision (see below).
+The statuses follow the workflow in the order above (lists, filters and the
+summary use the same order); "Needs repair" can be set at any point. A new
+drone starts as `To order` unless the user selects another status. Changing a
+status records the date. The list shows drones in workflow order, then by code.
+
+Earlier versions had `Available` and `Unavailable`. The migration
+`ReworkDroneStatuses` turns `Available` into `Assembled` and `Unavailable` into
+`Needs repair`.
 
 ### Components
 
@@ -108,7 +116,7 @@ the link, never the video).
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/drones?search=&status=&type=` | List drones (available first), with open-issue and video counts. |
+| `GET /api/drones?search=&status=&type=` | List drones (in workflow order), with open-issue and video counts. |
 | `GET /api/drones/summary` | Counts per status for the list header. |
 | `GET /api/drones/default-components/{type}` | Standard components for `Analog` or `Digital`. |
 | `GET /api/drones/component-names` | Sorted component names for the editor drop-down (default-list names plus names used on drones). |
@@ -139,8 +147,7 @@ translated by the web app; see [Localization](localization.md)) with 400 (invali
 - A single search box matches drone code or nickname, case-insensitively and
   by partial text.
 - Filters for status and type combine with each other and with the search.
-- The list opens with all drones, available drones first, so the question
-  "what do we have available?" is answered immediately. Results page or scroll
+- The list opens with all drones in workflow order (to order first, delivered last), so the stage of every drone is visible at a glance. Results page or scroll
   sensibly as the fleet grows.
 - Selecting a row opens the detail page; the detail page has an edit action
   for every section.
@@ -157,7 +164,7 @@ the record shows only when it was last updated.
 - Type must be `Analog` or `Digital`.
 - Component quantities must be whole numbers of at least one.
 - Video links must be `https` URLs.
-- Drones are not deleted in the MVP; use `Unavailable` instead, so records and
+- Drones are not deleted in the MVP; use `Delivered` (or a status that fits) instead, so records and
   links are preserved.
 
 ## Responsive behavior
