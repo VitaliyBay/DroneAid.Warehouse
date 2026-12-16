@@ -136,15 +136,6 @@
     font-size: var(--da-text-sm);
     font-weight: 600;
   }
-
-  &.stat-highlight {
-    background: var(--da-yellow);
-    border-color: var(--da-yellow);
-
-    span {
-      color: var(--da-ink);
-    }
-  }
 }
 
 .toolbar {

@@ -12,7 +12,8 @@ import {
   DroneStatusSummary,
   DroneSummary,
   DroneType,
-  statusClass
+  statusClass,
+  countFor
 } from '../core/models';
 import { extractDroneCode } from '../core/scan-code';
 import { I18nService } from '../i18n/i18n.service';
@@ -28,7 +29,7 @@ import { CodeScannerComponent } from '../shared/code-scanner.component';
         <p class="da-eyebrow">{{ i18n.t('list.eyebrow') }}</p>
         <h1>{{ i18n.t('list.title') }}</h1>
         @if (summary(); as s) {
-          <p class="page-sub">{{ i18n.plural('list.count', s.total) }} · {{ i18n.t('list.availableNow', { n: s.available }) }}</p>
+          <p class="page-sub">{{ i18n.plural('list.count', s.total) }}</p>
         }
       </div>
       <a class="da-btn da-btn-accent" routerLink="/drones/new">＋ {{ i18n.t('list.add') }}</a>
@@ -36,10 +37,11 @@ import { CodeScannerComponent } from '../shared/code-scanner.component';
 
     @if (summary(); as s) {
       <div class="summary" [attr.aria-label]="i18n.t('list.summaryLabel')">
-        <div class="stat stat-highlight"><strong>{{ s.available }}</strong><span>{{ i18n.t('status.Available') }}</span></div>
-        <div class="stat"><strong>{{ s.inTesting }}</strong><span>{{ i18n.t('status.InTesting') }}</span></div>
-        <div class="stat"><strong>{{ s.needsRepair }}</strong><span>{{ i18n.t('status.NeedsRepair') }}</span></div>
-        <div class="stat"><strong>{{ s.unavailable }}</strong><span>{{ i18n.t('status.Unavailable') }}</span></div>
+        @for (item of statuses; track item.value) {
+          <div class="stat">
+            <strong>{{ countOf(s, item.value) }}</strong><span>{{ statusText(item.value) }}</span>
+          </div>
+        }
       </div>
     }
 
@@ -151,6 +153,7 @@ export class DronesListComponent {
   readonly statuses = DRONE_STATUSES;
   readonly types = DRONE_TYPES;
   readonly statusClass = statusClass;
+  readonly countOf = countFor;
 
   readonly search = new FormControl('', { nonNullable: true });
   readonly status = signal<DroneStatus | ''>('');

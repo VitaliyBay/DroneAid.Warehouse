@@ -25,6 +25,7 @@ test.describe('Drone registry', () => {
     await addDroneThroughForm(page, number, 'Falcon', 'Digital');
     await expect(page.locator('.code-prefix')).toHaveText('DABCN');
 
+    await expect(page.locator('select[id^="cn-"]').first()).toBeVisible();
     const names = await page.locator('select[id^="cn-"]').evaluateAll((selects) =>
       selects.map((select) => (select as HTMLSelectElement).value)
     );
@@ -119,6 +120,25 @@ test.describe('Drone registry', () => {
 
     await expect(page).toHaveURL(new RegExp(`/drones/${drone.id}$`));
     await expect(page.locator('.head-row .da-status')).toContainText('Needs repair');
+  });
+
+  test('offers the workflow statuses in order and a new drone starts as To order', async ({ page, request }) => {
+    const drone = await createDroneViaApi(request, 'Analog');
+
+    await page.goto(`/drones/${drone.id}`);
+    await expect(page.locator('.head-row .da-status')).toContainText('To order');
+
+    await page.goto(`/drones/${drone.id}/edit`);
+    const options = await page.locator('#status option').allTextContents();
+    expect(options).toEqual([
+      'To order',
+      'Assembled',
+      'In testing',
+      'Needs repair',
+      'Awaiting shipment',
+      'Shipped',
+      'Delivered'
+    ]);
   });
 
   test('reports an issue and resolves it', async ({ page, request }) => {

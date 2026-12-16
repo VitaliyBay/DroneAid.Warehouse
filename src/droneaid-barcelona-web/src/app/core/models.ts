@@ -1,14 +1,25 @@
 export type DroneType = 'Analog' | 'Digital';
-export type DroneStatus = 'Available' | 'InTesting' | 'NeedsRepair' | 'Unavailable';
+export type DroneStatus =
+  | 'ToOrder'
+  | 'Assembled'
+  | 'InTesting'
+  | 'NeedsRepair'
+  | 'AwaitingShipment'
+  | 'Shipped'
+  | 'Delivered';
 export type IssueStatus = 'Open' | 'Resolved';
 
 export const DRONE_TYPES: DroneType[] = ['Analog', 'Digital'];
 
+/** The drone workflow, in order. */
 export const DRONE_STATUSES: { value: DroneStatus; css: string }[] = [
-  { value: 'Available', css: 'da-status-available' },
+  { value: 'ToOrder', css: 'da-status-unavailable' },
+  { value: 'Assembled', css: 'da-status-available' },
   { value: 'InTesting', css: 'da-status-testing' },
   { value: 'NeedsRepair', css: 'da-status-repair' },
-  { value: 'Unavailable', css: 'da-status-unavailable' }
+  { value: 'AwaitingShipment', css: 'da-status-shipping' },
+  { value: 'Shipped', css: 'da-status-shipping' },
+  { value: 'Delivered', css: 'da-status-delivered' }
 ];
 
 export function statusClass(status: DroneStatus): string {
@@ -79,10 +90,19 @@ export interface DroneDetail {
 
 export interface DroneStatusSummary {
   total: number;
-  available: number;
+  toOrder: number;
+  assembled: number;
   inTesting: number;
   needsRepair: number;
-  unavailable: number;
+  awaitingShipment: number;
+  shipped: number;
+  delivered: number;
+}
+
+/** How many drones have the given status, from the summary the API returns. */
+export function countFor(summary: DroneStatusSummary, status: DroneStatus): number {
+  const key = (status.charAt(0).toLowerCase() + status.slice(1)) as keyof DroneStatusSummary;
+  return summary[key];
 }
 
 export interface DroneFilters {

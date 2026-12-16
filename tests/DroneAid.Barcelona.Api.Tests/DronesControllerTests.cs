@@ -19,7 +19,7 @@ public sealed class DronesControllerTests
             new CreateDroneRequest("DABCN0001", "Falcon", DroneType.Analog, null, null),
             CancellationToken.None));
 
-        Assert.Equal(DroneStatus.Available, detail.Status);
+        Assert.Equal(DroneStatus.ToOrder, detail.Status);
         Assert.Contains(detail.Components, item => item.Name == "Analog camera");
         Assert.DoesNotContain(detail.Components, item => item.Name == "Digital video unit");
     }
@@ -171,25 +171,27 @@ public sealed class DronesControllerTests
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database);
-        await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Available);
+        await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
         await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.NeedsRepair);
-        await Seed(controller, "DABCN0003", "Stork", DroneType.Analog, DroneStatus.Available);
+        await Seed(controller, "DABCN0003", "Stork", DroneType.Analog, DroneStatus.Assembled);
 
         Assert.Equal(["DABCN0002"], await Codes(controller, "pic", null, null));
         Assert.Equal(["DABCN0003"], await Codes(controller, "0003", null, null));
-        Assert.Equal(["DABCN0003"], await Codes(controller, null, DroneStatus.Available, DroneType.Analog));
+        Assert.Equal(["DABCN0003"], await Codes(controller, null, DroneStatus.Assembled, DroneType.Analog));
         Assert.Empty(await Codes(controller, "falcon", null, DroneType.Analog));
     }
 
     [Fact]
-    public async Task List_shows_available_drones_first()
+    public async Task List_shows_drones_in_workflow_order()
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database);
-        await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Unavailable);
-        await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.Available);
+        await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Delivered);
+        await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.Assembled);
+        await Seed(controller, "DABCN0003", "Stork", DroneType.Analog, DroneStatus.ToOrder);
+        await Seed(controller, "DABCN0004", "Kite", DroneType.Analog, DroneStatus.Assembled);
 
-        Assert.Equal(["DABCN0002", "DABCN0001"], await Codes(controller, null, null, null));
+        Assert.Equal(["DABCN0003", "DABCN0002", "DABCN0004", "DABCN0001"], await Codes(controller, null, null, null));
     }
 
     [Fact]
@@ -197,17 +199,18 @@ public sealed class DronesControllerTests
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database);
-        await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Available);
-        await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.Available);
+        await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
+        await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.Assembled);
         await Seed(controller, "DABCN0003", "Stork", DroneType.Analog, DroneStatus.NeedsRepair);
 
         var summary = Assert.IsType<OkObjectResult>((await controller.Summary(CancellationToken.None)).Result);
         var value = Assert.IsType<DroneStatusSummaryResponse>(summary.Value);
 
         Assert.Equal(3, value.Total);
-        Assert.Equal(2, value.Available);
+        Assert.Equal(2, value.Assembled);
         Assert.Equal(1, value.NeedsRepair);
         Assert.Equal(0, value.InTesting);
+        Assert.Equal(0, value.ToOrder + value.AwaitingShipment + value.Shipped + value.Delivered);
     }
 
     [Fact]
@@ -215,7 +218,7 @@ public sealed class DronesControllerTests
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database);
-        var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Available);
+        var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
         var before = drone.StatusChangedAtUtc;
         await Task.Delay(5);
 
@@ -235,12 +238,12 @@ public sealed class DronesControllerTests
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database);
-        await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Available);
-        var other = await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.Available);
+        await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
+        var other = await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.Assembled);
 
         var result = await controller.Update(
             other.Id,
-            new UpdateDroneRequest("dabcn0001", "Pico", DroneType.Analog, DroneStatus.Available),
+            new UpdateDroneRequest("dabcn0001", "Pico", DroneType.Analog, DroneStatus.Assembled),
             CancellationToken.None);
 
         Assert.IsType<ConflictObjectResult>(result.Result);
@@ -251,8 +254,8 @@ public sealed class DronesControllerTests
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database);
-        var first = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Available);
-        var second = await Seed(controller, "DABCN0002", "Pico", DroneType.Digital, DroneStatus.Available);
+        var first = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
+        var second = await Seed(controller, "DABCN0002", "Pico", DroneType.Digital, DroneStatus.Assembled);
         var secondCount = second.Components.Count;
 
         var updated = Ok(await controller.ReplaceComponents(
@@ -271,7 +274,7 @@ public sealed class DronesControllerTests
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database);
-        var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Available);
+        var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
 
         var withIssue = Ok(await controller.AddIssue(
             drone.Id, new IssueRequest("Motor wire loose", null, "Motor", null), CancellationToken.None));
@@ -295,7 +298,7 @@ public sealed class DronesControllerTests
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database);
-        var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Available);
+        var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
 
         var result = await controller.AddVideo(drone.Id, new VideoRequest(url, null, null), CancellationToken.None);
 
@@ -307,7 +310,7 @@ public sealed class DronesControllerTests
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database);
-        var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Available);
+        var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
 
         var added = Ok(await controller.AddVideo(
             drone.Id,
