@@ -197,6 +197,8 @@ public sealed class DronesEndpointsTests
         Assert.Equal(2, summary.GetProperty("total").GetInt32());
         Assert.Equal(1, summary.GetProperty("toOrder").GetInt32());
         Assert.Equal(1, summary.GetProperty("needsRepair").GetInt32());
+        Assert.Equal(2, summary.GetProperty("analog").GetInt32());
+        Assert.Equal(0, summary.GetProperty("digital").GetInt32());
     }
 
     [Fact]

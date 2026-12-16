@@ -55,6 +55,7 @@ export const ca: Messages = {
   'list.filterStatus': 'Estat',
   'list.filterType': 'Tipus',
   'list.filterAll': 'Tots',
+  'list.showing': 'Mostrant {shown} de {total}',
   'list.clearFilters': 'Treu els filtres',
   'list.loading': 'Carregant drons…',
   'list.loadError': 'No hem pogut carregar els drons. Comprova que l’API estigui en marxa i torna-ho a provar.',

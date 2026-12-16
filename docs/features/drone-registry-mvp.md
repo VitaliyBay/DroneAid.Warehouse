@@ -117,7 +117,7 @@ the link, never the video).
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/drones?search=&status=&type=` | List drones (in workflow order), with open-issue and video counts. |
-| `GET /api/drones/summary` | Counts per status for the list header. |
+| `GET /api/drones/summary` | Counts per status and per type for the list header and the filter chips. |
 | `GET /api/drones/default-components/{type}` | Standard components for `Analog` or `Digital`. |
 | `GET /api/drones/component-names` | Sorted component names for the editor drop-down (default-list names plus names used on drones). |
 | `GET /api/drones/by-code/{code}` | Drone with components, issues, and videos for an exact code (case-insensitive); used by [code scanning](drone-code-scanning.md). 404 `drone.code.notFound` if none. |
@@ -147,6 +147,10 @@ translated by the web app; see [Localization](localization.md)) with 400 (invali
 - A single search box matches drone code or nickname, case-insensitively and
   by partial text.
 - Filters for status and type combine with each other and with the search.
+- Each status and type chip shows how many drones in the whole registry have it
+  (`GET /api/drones/summary`, which also returns `analog` and `digital`). While a
+  filter or search is active, the toolbar shows "Showing N of M": the drones
+  that match, out of all drones.
 - The list opens with all drones in workflow order (to order first, delivered last), so the stage of every drone is visible at a glance. Results page or scroll
   sensibly as the fleet grows.
 - Selecting a row opens the detail page; the detail page has an edit action
