@@ -54,6 +54,8 @@ public sealed class DronesControllerTests
         Assert.Equal(2, detail.Components.Single(item => item.Name == "Antenna").Quantity);
         Assert.Contains("PT10 V3", Detail(detail, "Frame"));
         Assert.Equal(4, detail.Components.Single(item => item.Name == "Motor").Quantity);
+        Assert.Contains("ES3054", Detail(detail, "Servo"));
+        Assert.DoesNotContain(detail.Components, item => item.Name is "MMCX to SMA adapter cable" or "Fasteners");
         Assert.Equal(1, detail.Components.Single(item => item.Name == "Electronic speed controller").Quantity);
     }
 
@@ -71,7 +73,7 @@ public sealed class DronesControllerTests
         Assert.Contains("3.0W", Detail(detail, "Analog video transmitter"));
         Assert.Contains("ELRS915", Detail(detail, "Receiver"));
         Assert.Contains("Lollipop", Detail(detail, "Antenna"));
-        Assert.Contains("MMCX", Detail(detail, "MMCX to SMA adapter cable"));
+        Assert.DoesNotContain(detail.Components, item => item.Name is "MMCX to SMA adapter cable" or "Fasteners" or "Servo");
         Assert.Contains("pigtail", Detail(detail, "VTX pigtail cable"), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(detail.Components, item => item.Detail?.Contains("Avatar") == true);
     }

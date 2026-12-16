@@ -25,11 +25,17 @@ test.describe('Drone registry', () => {
     await addDroneThroughForm(page, number, 'Falcon', 'Digital');
     await expect(page.locator('.code-prefix')).toHaveText('DABCN');
 
-    const names = await page.locator('input[id^="cn-"]').evaluateAll((inputs) =>
-      inputs.map((input) => (input as HTMLInputElement).value)
+    const names = await page.locator('select[id^="cn-"]').evaluateAll((selects) =>
+      selects.map((select) => (select as HTMLSelectElement).value)
     );
-    expect(names).toEqual(expect.arrayContaining(['Frame', 'Digital video unit', 'Receiver', 'Antenna']));
+    expect(names).toEqual(expect.arrayContaining(['Frame', 'Digital video unit', 'Receiver', 'Antenna', 'Servo']));
     expect(names).not.toContain('Analog camera');
+    expect(names).not.toContain('Fasteners');
+    expect(names).not.toContain('MMCX to SMA adapter cable');
+
+    // The name is picked from a list; another name from the list can be chosen instead.
+    await page.locator('#cn-0').selectOption('Battery');
+    await expect(page.locator('#cn-0')).toHaveValue('Battery');
 
     await page.getByRole('button', { name: 'Save drone' }).click();
 
@@ -67,6 +73,15 @@ test.describe('Drone registry', () => {
     await page.locator('#code').fill('.21');
     await expect(page.locator('#code')).toHaveValue('21');
     await expect(page.getByText('DABCN0021')).toBeVisible();
+  });
+
+  test('lets the user type a component name that is not in the list', async ({ page }) => {
+    await page.goto('/drones/new');
+    await page.getByRole('button', { name: /^Analog/ }).click();
+    await expect(page.locator('select[id^="cn-"]').first()).toBeVisible();
+    await page.locator('#cn-0').selectOption({ label: 'Other (type a name)' });
+    await page.locator('#cn-0').fill('Gimbal');
+    await expect(page.locator('#cn-0')).toHaveValue('Gimbal');
   });
 
   test('requires a code, a nickname and a type', async ({ page }) => {

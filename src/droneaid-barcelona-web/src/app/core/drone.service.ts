@@ -60,6 +60,10 @@ export class DroneService {
     return this.http.get<ComponentInput[]>(`${this.base}/default-components/${type}`);
   }
 
+  componentNames(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.base}/component-names`);
+  }
+
   get(id: string): Observable<DroneDetail> {
     return this.http.get<DroneDetail>(`${this.base}/${id}`);
   }
