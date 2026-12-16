@@ -70,6 +70,18 @@ test.describe('Drone code scanning', () => {
     await expect(page).toHaveURL(new RegExp(`/drones/${drone.id}$`));
   });
 
+  // The ZXing detector alone cannot read these clear QR codes; the photo reading falls back to jsQR.
+  for (const text of ['NEW-MXQJAUX1-TWNT', 'NEW-MXQJB3YS-RKAS', 'https://example.org/drones/E2E-MXQJAJHT-P506']) {
+    test(`reads a QR code the main decoder misses: ${text}`, async ({ page }) => {
+      const dialog = await openScanner(page);
+      const buffer = await QRCode.toBuffer(text, { type: 'png', scale: 12, margin: 4 });
+
+      await dialog.locator('input[type="file"]').setInputFiles({ name: 'label.png', mimeType: 'image/png', buffer });
+
+      await expect(dialog.getByLabel(/Check the code/)).toHaveValue(text.split('/').pop()!);
+    });
+  }
+
   test('scans again when the read code is rejected', async ({ page }) => {
     const dialog = await openScanner(page);
 

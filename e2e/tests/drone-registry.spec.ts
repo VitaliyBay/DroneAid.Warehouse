@@ -163,6 +163,23 @@ test.describe('Drone registry', () => {
     ]);
   });
 
+  test('shows how many drones the status and type filters match', async ({ page, request }) => {
+    await createDroneViaApi(request, 'Analog');
+    await page.goto('/drones');
+
+    const analogChip = page.locator('.filter-group').nth(1).getByRole('button', { name: /^Analog/ });
+    await expect(analogChip.locator('.chip-count')).toHaveText(/^\d+$/);
+    const analogTotal = Number(await analogChip.locator('.chip-count').textContent());
+    expect(analogTotal).toBeGreaterThan(0);
+    await expect(page.getByTestId('filter-result')).toHaveCount(0);
+
+    await analogChip.click();
+    await expect(page.getByTestId('filter-result')).toContainText(`Showing ${analogTotal} of`);
+
+    await page.locator('.filter-group').first().getByRole('button', { name: /^Delivered/ }).click();
+    await expect(page.getByTestId('filter-result')).toContainText('Showing 0 of');
+  });
+
   test('reports an issue and resolves it', async ({ page, request }) => {
     const drone = await createDroneViaApi(request, 'Analog');
     await page.goto(`/drones/${drone.id}`);

@@ -80,4 +80,6 @@ public sealed record DroneStatusSummaryResponse(
     int NeedsRepair,
     int AwaitingShipment,
     int Shipped,
-    int Delivered);
+    int Delivered,
+    int Analog,
+    int Digital);

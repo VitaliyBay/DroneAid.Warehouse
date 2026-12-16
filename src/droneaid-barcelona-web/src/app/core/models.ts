@@ -97,6 +97,8 @@ export interface DroneStatusSummary {
   awaitingShipment: number;
   shipped: number;
   delivered: number;
+  analog: number;
+  digital: number;
 }
 
 /** How many drones have the given status, from the summary the API returns. */
@@ -115,4 +117,9 @@ export interface DroneFilters {
 export interface ComponentCatalogEntry {
   name: string;
   models: string[];
+}
+
+/** How many drones have the given type, from the summary the API returns. */
+export function countForType(summary: DroneStatusSummary, type: DroneType): number {
+  return type === 'Analog' ? summary.analog : summary.digital;
 }
