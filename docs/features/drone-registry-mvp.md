@@ -69,11 +69,17 @@ from the supplier invoice (see
 [Drone component catalog](drone-component-catalog.md)):
 
 - **Shared by both types:** frame, flight controller, ESC, motors, propellers,
-  battery, fasteners.
+  battery.
 - **Digital adds:** Walksnail Avatar GT kit (video unit), Radiomaster BR4
-  ExpressLRS receiver, and two LHCP omnidirectional antennas.
+  ExpressLRS receiver, two LHCP omnidirectional antennas, and a servo (Emax ES3054).
 - **Analog adds:** analog camera, video transmitter, ELRS receiver, Lollipop
-  antenna, MMCX-to-SMA adapter cable, and VTX pigtail cable.
+  antenna, and VTX pigtail cable.
+
+The component name is chosen from a drop-down. The list comes from
+`GET /api/drones/component-names`: the names of the default lists plus every
+name already used on a drone. "Other (type a name)" lets the user type a name
+that is not in the list. When the component catalog exists, this endpoint is
+the one place to switch to it.
 
 Each component entry holds a name, an optional model or detail note, and a
 quantity. Users can add, edit, and remove entries on a single drone without
@@ -105,6 +111,7 @@ the link, never the video).
 | `GET /api/drones?search=&status=&type=` | List drones (available first), with open-issue and video counts. |
 | `GET /api/drones/summary` | Counts per status for the list header. |
 | `GET /api/drones/default-components/{type}` | Standard components for `Analog` or `Digital`. |
+| `GET /api/drones/component-names` | Sorted component names for the editor drop-down (default-list names plus names used on drones). |
 | `GET /api/drones/by-code/{code}` | Drone with components, issues, and videos for an exact code (case-insensitive); used by [code scanning](drone-code-scanning.md). 404 `drone.code.notFound` if none. |
 | `GET /api/drones/{id}` | Drone with components, issues, and videos. |
 | `POST /api/drones` | Create; components default from the type when omitted. |

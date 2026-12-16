@@ -1,6 +1,7 @@
-import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, input, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
+import { DroneService } from '../core/drone.service';
 import { ComponentInput } from '../core/models';
 import { I18nService } from '../i18n/i18n.service';
 
@@ -49,13 +50,31 @@ export function readComponents(array: FormArray<ComponentGroup>): ComponentInput
         <div class="editor-row" [formGroup]="row">
           <div class="da-field">
             <label class="da-visually-hidden" [for]="'cn-' + i">{{ i18n.t('editor.name') }}</label>
-            <input
-              class="da-input"
-              [id]="'cn-' + i"
-              formControlName="name"
-              [placeholder]="i18n.t('editor.namePlaceholder')"
-              [attr.aria-invalid]="row.controls.name.invalid && row.controls.name.touched"
-            />
+            @if (isCustom(row)) {
+              <input
+                class="da-input"
+                [id]="'cn-' + i"
+                formControlName="name"
+                [placeholder]="i18n.t('editor.namePlaceholder')"
+                [attr.aria-invalid]="row.controls.name.invalid && row.controls.name.touched"
+              />
+              <button type="button" class="da-btn da-btn-ghost da-btn-small pick-list" (click)="useList(row)">
+                {{ i18n.t('editor.pickFromList') }}
+              </button>
+            } @else {
+              <select
+                class="da-select"
+                [id]="'cn-' + i"
+                (change)="pick(row, $event)"
+                [attr.aria-invalid]="row.controls.name.invalid && row.controls.name.touched"
+              >
+                <option value="" [selected]="!row.controls.name.value" disabled>{{ i18n.t('editor.chooseName') }}</option>
+                @for (name of optionsFor(row); track name) {
+                  <option [value]="name" [selected]="name === row.controls.name.value">{{ name }}</option>
+                }
+                <option [value]="otherValue">{{ i18n.t('editor.otherName') }}</option>
+              </select>
+            }
           </div>
           <div class="da-field">
             <label class="da-visually-hidden" [for]="'cd-' + i">{{ i18n.t('editor.detail') }}</label>
@@ -113,6 +132,10 @@ export function readComponents(array: FormArray<ComponentGroup>): ComponentInput
       margin-top: 0.25rem;
     }
 
+    .pick-list {
+      margin-top: 0.25rem;
+    }
+
     .editor-rows {
       margin-bottom: var(--da-space-3);
     }
@@ -138,9 +161,50 @@ export function readComponents(array: FormArray<ComponentGroup>): ComponentInput
     }
   `
 })
-export class ComponentsEditorComponent {
+export class ComponentsEditorComponent implements OnInit {
+  private readonly service = inject(DroneService);
   readonly i18n = inject(I18nService);
   readonly rows = input.required<FormArray<ComponentGroup>>();
+  readonly otherValue = '__other__';
+
+  /** Names offered in the drop-down; comes from the API so the catalog has a single source. */
+  readonly names = signal<string[]>([]);
+  private readonly custom = new WeakSet<ComponentGroup>();
+
+  ngOnInit(): void {
+    this.service.componentNames().subscribe({
+      next: (names) => this.names.set(names),
+      error: () => undefined
+    });
+  }
+
+  /** A row types its own name when the user asked for it, or when its name is not in the list. */
+  isCustom(row: ComponentGroup): boolean {
+    const name = row.controls.name.value;
+    return this.custom.has(row) || (!!name && !this.names().some((item) => item.toLowerCase() === name.toLowerCase()) && this.names().length > 0);
+  }
+
+  /** The list, plus the row's own name when it is not in it yet. */
+  optionsFor(row: ComponentGroup): string[] {
+    const name = row.controls.name.value;
+    return name && !this.names().some((item) => item === name) ? [...this.names(), name] : this.names();
+  }
+
+  pick(row: ComponentGroup, event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value === this.otherValue) {
+      this.custom.add(row);
+      row.controls.name.setValue('');
+    } else {
+      row.controls.name.setValue(value);
+    }
+    row.controls.name.markAsDirty();
+  }
+
+  useList(row: ComponentGroup): void {
+    this.custom.delete(row);
+    row.controls.name.setValue('');
+  }
 
   add(): void {
     this.rows().push(buildComponentGroup());

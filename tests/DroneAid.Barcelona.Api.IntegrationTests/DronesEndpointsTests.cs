@@ -174,9 +174,42 @@ public sealed class DronesEndpointsTests
         var digitalNames = digital.EnumerateArray().Select(item => item.GetProperty("name").GetString()).ToArray();
         var analogNames = analog.EnumerateArray().Select(item => item.GetProperty("name").GetString()).ToArray();
         Assert.Contains("Digital video unit", digitalNames);
-        Assert.Contains("MMCX to SMA adapter cable", analogNames);
+        Assert.Contains("VTX pigtail cable", analogNames);
         Assert.Contains("Frame", digitalNames);
         Assert.Contains("Frame", analogNames);
+        Assert.Contains("Servo", digitalNames);
+        Assert.DoesNotContain("Servo", analogNames);
+        foreach (var names in new[] { digitalNames, analogNames })
+        {
+            Assert.DoesNotContain("Fasteners", names);
+            Assert.DoesNotContain("MMCX to SMA adapter cable", names);
+        }
+    }
+
+    [Fact]
+    public async Task Component_names_endpoint_lists_catalog_names_and_names_used_on_drones()
+    {
+        using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var response = await factory.PostAsync(
+            "/api/drones",
+            new
+            {
+                code = "DABCN0001",
+                nickname = "Falcon",
+                type = "Analog",
+                components = new[] { new { name = "Gimbal", detail = (string?)null, quantity = 1 } }
+            });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var names = (await (await client.GetAsync("/api/drones/component-names")).ReadJsonAsync())
+            .EnumerateArray().Select(item => item.GetString()).ToArray();
+
+        Assert.Contains("Frame", names);
+        Assert.Contains("Servo", names);
+        Assert.Contains("Gimbal", names);
+        Assert.Equal(names.Length, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(names.OrderBy(name => name, StringComparer.OrdinalIgnoreCase), names);
     }
 
     [Fact]

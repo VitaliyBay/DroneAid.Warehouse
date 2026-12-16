@@ -25,8 +25,7 @@ public static class DroneBuildConfigurations
 
     private static readonly DroneComponentRequirement[] SharedEnd =
     [
-        new("Battery", 1),
-        new("Fasteners", 1)
+        new("Battery", 1)
     ];
 
     public static readonly IReadOnlyList<DroneBuildConfiguration> All =
@@ -40,6 +39,7 @@ public static class DroneBuildConfigurations
                 new("Digital video unit", 1, "Walksnail Avatar GT Kit (FPV HD kit, VTX + camera; SKU WN12-2W14B)"),
                 new("Receiver", 1, "Radiomaster BR4 Dual Band Xross Gemini ExpressLRS (SKU HP0157.0086)"),
                 new("Antenna", 2, "Maple Wireless 4.85-6.3G 2dBi omnidirectional LHCP, SMA male (SKU 7995)"),
+                new("Servo", 1, "Emax ES3054 metal-gear servo kit (SKU 0102073003)"),
                 .. SharedEnd
             ]),
         new DroneBuildConfiguration(
@@ -52,11 +52,17 @@ public static class DroneBuildConfigurations
                 new("Analog video transmitter", 1, "Pilotix VTX 4.9-6.2G 3.0W (SKU 5226)"),
                 new("Receiver", 1, "Pilotix ELRS915 diversity with 2 antennas, PNP (SKU 5202)"),
                 new("Antenna", 1, "Pilotix Lollipop 5.8G SMA RHCP 160mm (SKU 4236)"),
-                new("MMCX to SMA adapter cable", 1, "Foxeer MMCX to SMA adapter cable (SKU 5199)"),
                 new("VTX pigtail cable", 1, "Pilotix pigtail for VTX, 10cm (SKU 7559)"),
                 .. SharedEnd
             ])
     ];
+
+    /// <summary>Every component name the default lists use, for the name drop-down.</summary>
+    public static IReadOnlyList<string> ComponentNames { get; } =
+        All.SelectMany(item => item.Requirements)
+            .Select(item => item.ComponentName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
     public static DroneBuildConfiguration? Find(string configurationId) =>
         All.SingleOrDefault(item => string.Equals(item.Id, configurationId, StringComparison.OrdinalIgnoreCase));

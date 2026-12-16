@@ -163,6 +163,9 @@ export const uk: Messages = {
 
   'editor.name': 'Назва компонента',
   'editor.namePlaceholder': 'Назва компонента',
+  'editor.chooseName': 'Оберіть компонент',
+  'editor.otherName': 'Інший (ввести назву)',
+  'editor.pickFromList': 'Обрати зі списку',
   'editor.detail': 'Модель або примітка',
   'editor.detailPlaceholder': 'Модель або примітка (необов’язково)',
   'editor.quantity': 'Кількість',

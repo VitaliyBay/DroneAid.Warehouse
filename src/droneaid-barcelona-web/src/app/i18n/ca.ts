@@ -163,6 +163,9 @@ export const ca: Messages = {
 
   'editor.name': 'Nom del component',
   'editor.namePlaceholder': 'Nom del component',
+  'editor.chooseName': 'Tria un component',
+  'editor.otherName': 'Altre (escriu un nom)',
+  'editor.pickFromList': 'Tria de la llista',
   'editor.detail': 'Model o nota',
   'editor.detailPlaceholder': 'Model o nota (opcional)',
   'editor.quantity': 'Quantitat',

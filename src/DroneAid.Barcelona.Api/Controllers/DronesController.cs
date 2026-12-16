@@ -77,6 +77,29 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
     public ActionResult<IReadOnlyList<ComponentInput>> DefaultComponents(DroneType type) =>
         Ok(DefaultComponentsFor(type));
 
+    /// <summary>
+    /// Component names to choose from in the editor: the names of the default lists plus any name already
+    /// used on a drone, so a drone keeps showing its own parts. Sorted, without case-insensitive duplicates.
+    /// </summary>
+    [HttpGet("component-names")]
+    public async Task<ActionResult<IReadOnlyList<string>>> ComponentNames(CancellationToken cancellationToken)
+    {
+        var used = await database.DroneComponents
+            .AsNoTracking()
+            .Select(item => item.Name)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var names = DroneBuildConfigurations.ComponentNames
+            .Concat(used)
+            .Select(name => name.Trim())
+            .Where(name => name.Length > 0)
+            .DistinctBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return Ok(names);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<DroneDetailResponse>> Get(Guid id, CancellationToken cancellationToken)
     {

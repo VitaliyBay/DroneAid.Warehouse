@@ -163,6 +163,9 @@ export const es: Messages = {
 
   'editor.name': 'Nombre del componente',
   'editor.namePlaceholder': 'Nombre del componente',
+  'editor.chooseName': 'Elige un componente',
+  'editor.otherName': 'Otro (escribir un nombre)',
+  'editor.pickFromList': 'Elegir de la lista',
   'editor.detail': 'Modelo o nota',
   'editor.detailPlaceholder': 'Modelo o nota (opcional)',
   'editor.quantity': 'Cantidad',
