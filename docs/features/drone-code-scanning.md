@@ -65,7 +65,9 @@ code on the drone's label, instead of typing the code.
   only when the scanner opens). It reads the middle of the camera picture about
   twice a second and runs on the device.
 - **Decoder:** the open-source ZXing library, loaded only when the scanner opens
-  so the rest of the app is not slowed down. It runs on the device.
+  so the rest of the app is not slowed down. It runs on the device. When a photo
+  is read, ZXing is followed by the small jsQR library if ZXing finds no code:
+  ZXing's QR detector fails on some perfectly clear QR codes (about 1 in 40).
 - **API:** `GET /api/drones/by-code/{code}` returns the drone (200) or
   `drone.code.notFound` (404). See the [registry spec](drone-registry-mvp.md).
 - Any signed-in user may scan, as for the rest of the MVP.

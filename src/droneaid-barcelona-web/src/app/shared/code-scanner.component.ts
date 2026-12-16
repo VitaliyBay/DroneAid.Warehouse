@@ -15,7 +15,7 @@ type ScanState = 'starting' | 'scanning' | 'unavailable';
  * Text is read with in-browser OCR (tesseract.js, self-hosted under /ocr) next to the ZXing decoder.
  * Uses the rear camera (works on Android and iPhone) and falls back to reading a photo,
  * which also works where the camera is blocked or the site is not served over HTTPS.
- * The ZXing decoder is loaded only when the scanner opens, so it does not slow the app down.
+ * The ZXing decoder (and the jsQR fallback for photos) is loaded only when the scanner opens, so it does not slow the app down.
  */
 @Component({
   selector: 'app-code-scanner',
@@ -284,6 +284,12 @@ export class CodeScannerComponent implements AfterViewInit, OnDestroy {
       const result = await reader.decodeFromImageUrl(url);
       this.finish(result.getText());
     } catch {
+      // ZXing misses some perfectly clear QR codes, so try a second QR decoder before giving up.
+      const qrText = await this.readQrFromImage(url);
+      if (qrText !== null) {
+        this.finish(qrText);
+        return;
+      }
       // No QR code or barcode in the photo: try reading printed text.
       const candidates = await this.readTextFromImage(url);
       if (candidates.length > 0) {
@@ -293,6 +299,28 @@ export class CodeScannerComponent implements AfterViewInit, OnDestroy {
       }
     } finally {
       URL.revokeObjectURL(url);
+    }
+  }
+
+  /** Second opinion for photos: jsQR reads some QR codes that the ZXing detector cannot. */
+  private async readQrFromImage(url: string): Promise<string | null> {
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) {
+        return null;
+      }
+      context.drawImage(image, 0, 0);
+      const { default: jsQR } = await import('jsqr');
+      const data = context.getImageData(0, 0, canvas.width, canvas.height);
+      return jsQR(data.data, data.width, data.height)?.data ?? null;
+    } catch {
+      return null;
     }
   }
 
