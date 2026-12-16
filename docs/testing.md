@@ -7,7 +7,7 @@ merging a change; each is fast enough to run often.
 | --- | --- | --- | --- |
 | API unit tests | Controller and helper logic in isolation | `tests/DroneAid.Barcelona.Api.Tests` | `dotnet test DroneAid.Barcelona.sln` |
 | API integration tests | The real HTTP contract: routing, JSON, status codes, error codes, validation, seeding | `tests/DroneAid.Barcelona.Api.IntegrationTests` | `dotnet test DroneAid.Barcelona.sln` |
-| Angular unit tests | Scan code parsing and OCR text matching | `src/droneaid-barcelona-web/src/**/*.spec.ts` | `npm test -- --watch=false --browsers=ChromeHeadless` (from the web folder) |
+| Angular unit tests | Scan code parsing and OCR text matching, drone code prefix, translations and `I18nService` (plural, date, time-ago, errors) | `src/droneaid-barcelona-web/src/**/*.spec.ts` | `npm test -- --watch=false --browsers=ChromeHeadless` (from the web folder) |
 | End-to-end tests | The whole system in a real browser: web, API, and PostgreSQL | `e2e/` (Playwright) | `./scripts/run-e2e.ps1` |
 
 ## API integration tests
