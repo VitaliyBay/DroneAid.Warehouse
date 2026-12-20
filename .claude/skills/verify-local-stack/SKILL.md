@@ -14,8 +14,11 @@ non-placeholder `POSTGRES_PASSWORD`; never add `.env` to Git. Start with
 `docker compose up --build --detach`, then inspect `docker compose ps` and
 service logs if a container is unhealthy.
 
-Verify the browser-facing route at `http://localhost:4200`, the API health
-endpoint through the web proxy, and the documented local login account. Check
+Verify the browser-facing route at `http://localhost:4200`, an API route through
+the web proxy (`/api/drones/summary`), the API health endpoint from inside the
+network (`docker exec <web-container> wget -qO- http://api:8080/health/ready`;
+`/health*` is deliberately not served by the web proxy), the seeded user in
+PostgreSQL, and the documented local login account (API and the browser form). Check
 both valid and invalid login outcomes without printing the database password.
 Do not run `docker compose down -v`, delete volumes, reset the database, or
 change production configuration unless the user explicitly requests it.

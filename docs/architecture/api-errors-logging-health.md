@@ -57,5 +57,10 @@ Rules:
 | `GET /health/ready` | The database accepts a connection | Monitoring and alerts: "can this instance serve requests?" |
 | `GET /health` | Same as ready | Kept for older monitors; do not use it as a liveness probe |
 
+The web server (Caddy) answers `/health*` with 404, so the endpoints are reachable only inside the Docker network (the
+Docker healthcheck and `docker exec`). Without that rule the single-page fallback would return the app's `index.html`
+with 200 and a monitor would always see "healthy". Exposing a health URL to an external uptime monitor is a deliberate
+decision for the monitoring work (#33).
+
 Responses are `{ "status": "healthy" | "unhealthy" }` (readiness adds `"checks": { "database": "…" }`) with 200 or 503, and
 never contain connection details; the cause is in the log.

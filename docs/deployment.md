@@ -61,7 +61,10 @@ localhost. The everyday development stack is `compose.yaml` (see the README).
 3. Domain for the `web` service: `https://warehouse.example.com:80` (the port after the colon is the container port).
    Do not set a domain on `api` or `db`. Coolify's Traefik issues the TLS certificate.
 4. Enable auto-deploy on push (webhook) if wanted. Deploy.
-5. Check: `https://<domain>/api/…` health through the proxy, then sign in.
+5. Check: `https://<domain>/api/drones/summary` answers 200, then sign in. The health endpoints are **not** public (the
+   web server answers `/health*` with 404); check them on the server:
+   `docker exec <web-container> wget -qO- http://api:8080/health/ready` (expect `"status":"healthy"` and
+   `"database":"healthy"`). An external uptime monitor will need a deliberate decision, see [#33](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/33).
 
 ## Updates and maintenance
 
