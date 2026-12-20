@@ -39,6 +39,9 @@ $compose = @('compose', '-p', $project, '-f', 'compose.yaml', '-f', 'compose.e2e
 
 # The e2e database is disposable, so it gets its own throwaway password (not the one in .env).
 if (-not $env:POSTGRES_PASSWORD) { $env:POSTGRES_PASSWORD = 'e2e-disposable-password' }
+# The first administrator of that stack; the tests sign in with it (e2e/tests/support.ts reads the same variables).
+if (-not $env:ADMIN_USERNAME) { $env:ADMIN_USERNAME = 'e2e-admin' }
+if (-not $env:ADMIN_PASSWORD) { $env:ADMIN_PASSWORD = 'e2e-disposable-admin-password' }
 
 function Remove-E2eStack {
     Push-Location $repoRoot
@@ -58,9 +61,13 @@ try {
         $baseUrl = 'http://localhost:4210'
         $ready = $false
         for ($i = 0; $i -lt 60 -and -not $ready; $i++) {
+            # The API answers 401 to a visitor who is not signed in; it only listens once the database is migrated.
             try {
-                $ready = (Invoke-WebRequest "$baseUrl/api/drones/summary" -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200
-            } catch { Start-Sleep -Seconds 2 }
+                $ready = (Invoke-WebRequest "$baseUrl/api/auth/me" -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200
+            } catch {
+                if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 401) { $ready = $true }
+                else { Start-Sleep -Seconds 2 }
+            }
         }
         if (-not $ready) { throw "The e2e stack did not become ready at $baseUrl." }
     }

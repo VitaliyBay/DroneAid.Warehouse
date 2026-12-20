@@ -24,19 +24,10 @@ public static class DatabaseInitializer
             await database.Database.EnsureCreatedAsync();
         }
 
-        const string testUserName = "DAB_Test";
-        if (!await database.Users.AnyAsync(user => user.NormalizedUserName == "DAB_TEST"))
-        {
-            var password = PasswordHasher.CreateHash("qwerty123");
-            database.Users.Add(new AppUser
-            {
-                UserName = testUserName,
-                NormalizedUserName = testUserName.ToUpperInvariant(),
-                PasswordHash = password.Hash,
-                PasswordSalt = password.Salt,
-                Role = "Administrator"
-            });
-        }
+        await AdministratorSeeder.EnsureAsync(
+            database,
+            scope.ServiceProvider.GetRequiredService<IConfiguration>(),
+            scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(AdministratorSeeder)));
 
         var existingComponentNames = await database.ComponentTypes
             .Select(componentType => componentType.Name)

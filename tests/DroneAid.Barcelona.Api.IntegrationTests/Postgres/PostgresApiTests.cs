@@ -14,6 +14,7 @@ public sealed class PostgresApiTests
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:DroneAidDatabase", database.ConnectionString);
+            builder.UseTestAdministrator();
         });
 
     [PostgresFact]
@@ -21,7 +22,7 @@ public sealed class PostgresApiTests
     {
         await using var database = await TestDatabase.CreateAsync();
         using var factory = CreateFactory(database);
-        using var client = factory.CreateClient();
+        using var client = await factory.CreateSignedInClientAsync();
 
         var health = await client.GetAsync("/health");
         var created = await client.PostAsJsonAsync("/api/drones", new { code = "PG-0001", nickname = "Pg", type = "Digital" }, ApiFactory.Json);
@@ -39,7 +40,7 @@ public sealed class PostgresApiTests
     {
         await using var database = await TestDatabase.CreateAsync();
         using var factory = CreateFactory(database);
-        using var client = factory.CreateClient();
+        using var client = await factory.CreateSignedInClientAsync();
         await client.PostAsJsonAsync("/api/drones", new { code = "PG-0002", nickname = "One", type = "Analog" }, ApiFactory.Json);
 
         var duplicate = await client.PostAsJsonAsync("/api/drones", new { code = "pg-0002", nickname = "Two", type = "Analog" }, ApiFactory.Json);
@@ -53,7 +54,7 @@ public sealed class PostgresApiTests
     {
         var database = await TestDatabase.CreateAsync();
         using var factory = CreateFactory(database);
-        using var client = factory.CreateClient();
+        using var client = factory.CreateClient(); // a monitor has no account
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready")).StatusCode);
 
         await database.DisposeAsync();

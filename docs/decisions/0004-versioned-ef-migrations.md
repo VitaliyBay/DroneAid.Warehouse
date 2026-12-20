@@ -31,5 +31,5 @@ that has to be upgraded in place ([#17](https://github.com/VitaliyBay/DroneAid.W
   `dotnet ef migrations add <Name> --project src/DroneAid.Barcelona.Api`, commit the migration and snapshot. Never edit
   an applied migration. The SDK in `mcr.microsoft.com/dotnet/sdk:10.0` can run it if the local SDK is older.
 - The e2e suite builds its database from migrations on real PostgreSQL, so it covers them on every run.
-- Seeding (the `DAB_Test` user, component catalogue) is still done at startup, not in migrations; #18 replaces the
+- Seeding (the first administrator from configuration, component catalogue) is still done at startup, not in migrations; #18 replaced the
   seeded test account.

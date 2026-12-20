@@ -33,6 +33,10 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DroneAidDatabase: Host=db;Port=5432;Database=${POSTGRES_DB:-droneaid};Username=${POSTGRES_USER:-droneaid};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      # The first administrator: created on the first start when no account with this name exists. Changing the
+      # password here later does not change an existing account (use the app).
+      Admin__UserName: ${ADMIN_USERNAME:?ADMIN_USERNAME is required}
+      Admin__Password: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required (at least 12 characters)}
     # Reachable only from the web container (Caddy proxies /api/*).
     expose:
       - '8080'

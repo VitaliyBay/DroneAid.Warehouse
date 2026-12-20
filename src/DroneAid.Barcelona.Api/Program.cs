@@ -17,6 +17,7 @@ var connectionString = builder.Configuration.GetConnectionString("DroneAidDataba
 builder.Services.AddDbContext<DroneAidDbContext>(options =>
     options.UseNpgsql(connectionString));
 builder.Services.AddDroneAidControllers();
+builder.Services.AddDroneAidAuthentication(builder.Configuration);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddDroneAidHealthChecks();
 builder.Services.AddCors(options =>
@@ -34,11 +35,14 @@ await DatabaseInitializer.InitialiseAsync(app.Services);
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseCors("AngularDevelopment"); // before the handler, so error responses carry the CORS headers in development
 app.UseExceptionHandler(_ => { }); // the registered ApiExceptionHandler writes the response
+app.UseDroneAidRequestGuard();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapDroneAidHealth();
 app.MapControllers();
 

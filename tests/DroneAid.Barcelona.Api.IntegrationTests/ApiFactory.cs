@@ -22,6 +22,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Optional hook on every save, for tests that need the database to fail.</summary>
     public ISaveChangesInterceptor? SaveChangesInterceptor { get; init; }
 
+    /// <summary>Optional clock, so a test can move time forward (session expiry, lockout).</summary>
+    public TimeProvider? Clock { get; init; }
+
     public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() }
@@ -31,6 +34,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:DroneAidDatabase", "Host=not-used");
+        builder.UseTestAdministrator();
         builder.ConfigureServices(services =>
         {
             foreach (var descriptor in services
@@ -39,6 +43,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                          .ToList())
             {
                 services.Remove(descriptor);
+            }
+
+            if (Clock is not null)
+            {
+                services.AddSingleton(Clock);
             }
 
             services.AddDbContext<DroneAidDbContext>(options =>
@@ -50,6 +59,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 }
             });
         });
+    }
+
+    /// <summary>Every client is signed in as the test administrator unless it is made with <see cref="CreateAnonymousClient" />.</summary>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Add("X-Requested-With", TestAuth.RequestGuardValue);
+        adminToken ??= TestAuth.StartSessionAsync(Services, TestAuth.AdminUserName).GetAwaiter().GetResult();
+        client.WithSession(adminToken);
+    }
+
+    private string? adminToken;
+
+    /// <summary>A browser that has not signed in (it still sends the header a real page sends).</summary>
+    public HttpClient CreateAnonymousClient()
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Remove("Cookie");
+        return client;
     }
 
     public Task<HttpResponseMessage> PostAsync<T>(string url, T body) =>

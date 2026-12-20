@@ -18,7 +18,7 @@ Verify the browser-facing route at `http://localhost:4200`, an API route through
 the web proxy (`/api/drones/summary`), the API health endpoint from inside the
 network (`docker exec <web-container> wget -qO- http://api:8080/health/ready`;
 `/health*` is deliberately not served by the web proxy), the seeded user in
-PostgreSQL, and the documented local login account (API and the browser form). Check
+PostgreSQL, and the local administrator from `.env` (`ADMIN_USERNAME`/`ADMIN_PASSWORD`, API and the browser form). Check
 both valid and invalid login outcomes without printing the database password.
 Do not run `docker compose down -v`, delete volumes, reset the database, or
 change production configuration unless the user explicitly requests it.

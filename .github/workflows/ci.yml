@@ -82,6 +82,8 @@ jobs:
         run: docker compose -f docker-compose.prod.yml build
         env:
           POSTGRES_PASSWORD: ci-only-not-a-secret
+          ADMIN_USERNAME: ci-only-admin
+          ADMIN_PASSWORD: ci-only-not-a-secret-password
 
   e2e:
     name: End-to-end (Playwright)

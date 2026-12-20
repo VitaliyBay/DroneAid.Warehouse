@@ -1,5 +1,8 @@
 using DroneAid.Barcelona.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DroneAid.Barcelona.Api.IntegrationTests.Postgres;
@@ -25,18 +28,44 @@ public sealed class PostgresMigrationTests
     private static async Task StartUpAsync(TestDatabase database)
     {
         var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Admin:UserName"] = TestAuth.AdminUserName,
+                ["Admin:Password"] = TestAuth.AdminPassword
+            })
+            .Build());
         services.AddDbContext<DroneAidDbContext>(options => options.UseNpgsql(database.ConnectionString));
         await using var provider = services.BuildServiceProvider();
         await DatabaseInitializer.InitialiseAsync(provider);
     }
 
-    /// <summary>A database as the versions before versioned migrations left it: all tables, the old history rows.</summary>
+    /// <summary>
+    /// A database as the versions before versioned migrations left it: the tables of the first migration (the
+    /// schema the old code created), the old history rows, and none of the later migrations.
+    /// </summary>
     private static async Task<TestDatabase> CreateLegacyDatabaseAsync()
     {
         var database = await TestDatabase.CreateAsync();
-        await StartUpAsync(database);
+        await using (var context = database.CreateContext())
+        {
+            var baseline = context.Database.GetMigrations().First();
+            await context.GetService<IMigrator>().MigrateAsync(baseline);
+        }
+
         await database.ExecuteAsync(LegacyHistory);
         return database;
+    }
+
+    /// <summary>The number of migrations in the code: what a fully migrated database has in its history.</summary>
+    private static int AllMigrations
+    {
+        get
+        {
+            using var context = new DroneAidDbContext(new DbContextOptionsBuilder<DroneAidDbContext>().UseNpgsql("Host=not-used").Options);
+            return context.Database.GetMigrations().Count();
+        }
     }
 
     private static Task InsertDroneAsync(TestDatabase database, string code, string status) =>
@@ -66,8 +95,25 @@ public sealed class PostgresMigrationTests
                 $"Table {table} is missing");
         }
 
-        Assert.True(await context.Users.AnyAsync(user => user.NormalizedUserName == "DAB_TEST"));
+        Assert.True(await context.Users.AnyAsync(user => user.NormalizedUserName == "TEST-ADMIN" && user.IsActive));
+        Assert.False(await context.Users.AnyAsync(user => user.NormalizedUserName == "DAB_TEST"));
         Assert.True(await context.ComponentTypes.AnyAsync());
+    }
+
+    [PostgresFact]
+    public async Task A_database_that_has_the_old_development_account_keeps_it_but_switches_it_off()
+    {
+        await using var database = await CreateLegacyDatabaseAsync();
+        await database.ExecuteAsync(
+            """
+            INSERT INTO users ("Id", "UserName", "NormalizedUserName", "PasswordHash", "PasswordSalt", "Role", "CreatedAtUtc")
+            VALUES (gen_random_uuid(), 'DAB_Test', 'DAB_TEST', 'x', 'y', 'Administrator', now())
+            """);
+
+        await StartUpAsync(database);
+
+        Assert.False(await database.ScalarAsync<bool>("""SELECT "IsActive" FROM users WHERE "NormalizedUserName" = 'DAB_TEST'"""));
+        Assert.True(await database.ScalarAsync<bool>("""SELECT "IsActive" FROM users WHERE "NormalizedUserName" = 'TEST-ADMIN'"""));
     }
 
     [PostgresFact]
@@ -80,7 +126,7 @@ public sealed class PostgresMigrationTests
 
         await StartUpAsync(database);
 
-        Assert.Equal(1, await HistoryCountAsync(database));
+        Assert.Equal(AllMigrations, await HistoryCountAsync(database));
         Assert.Equal(users, await database.ScalarAsync<long>("SELECT count(*) FROM users"));
         Assert.Equal(componentTypes, await database.ScalarAsync<long>("SELECT count(*) FROM component_types"));
     }
@@ -91,15 +137,21 @@ public sealed class PostgresMigrationTests
         await using var database = await CreateLegacyDatabaseAsync();
         await InsertDroneAsync(database, "LEG-1", "Assembled");
         await InsertDroneAsync(database, "LEG-2", "NeedsRepair");
+        await database.ExecuteAsync(
+            """
+            INSERT INTO users ("Id", "UserName", "NormalizedUserName", "PasswordHash", "PasswordSalt", "Role", "CreatedAtUtc")
+            VALUES (gen_random_uuid(), 'Legacy Mentor', 'LEGACY MENTOR', 'x', 'y', 'Administrator', now())
+            """);
         var users = await database.ScalarAsync<long>("SELECT count(*) FROM users");
 
         await StartUpAsync(database);
 
         await using var context = database.CreateContext();
         Assert.Equal(context.Database.GetMigrations().ToList(), (await context.Database.GetAppliedMigrationsAsync()).ToList());
-        Assert.Equal(1, await HistoryCountAsync(database));
+        Assert.Equal(AllMigrations, await HistoryCountAsync(database));
         Assert.Equal(2, await database.ScalarAsync<long>("SELECT count(*) FROM drones"));
-        Assert.Equal(users, await database.ScalarAsync<long>("SELECT count(*) FROM users"));
+        Assert.Equal(users + 1, await database.ScalarAsync<long>("SELECT count(*) FROM users")); // the configured administrator is new
+        Assert.True(await database.ScalarAsync<bool>("""SELECT "IsActive" FROM users WHERE "NormalizedUserName" = 'LEGACY MENTOR'"""));
     }
 
     [PostgresFact]

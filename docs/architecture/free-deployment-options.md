@@ -9,11 +9,9 @@ API, PostgreSQL) started with `docker compose up --build -d`.
 
 ## Read this first: security before going public
 
-- **The API has no access control.** The login screen only protects the web page.
-  Anyone who finds the address can read and change drones by calling `/api/...`
-  directly.
-- **The seeded account is `DAB_Test` with a known development password**
-  (see `DatabaseInitializer.cs`). Change it before real use.
+- **Access control exists now** (sessions, every endpoint needs a sign-in), but roles, the donor links and administrator
+  MFA are not built yet. Keep the site gated until they are.
+- **Set a strong `ADMIN_PASSWORD`** for the first administrator (there is no built-in account any more).
 - Do not expose the application publicly until one of these is in place:
   - **Cloudflare Access** (free for up to 50 users) in front of the site, so people
     sign in with their email before reaching it. Needs a domain on Cloudflare

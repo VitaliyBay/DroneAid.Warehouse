@@ -13,13 +13,15 @@ Prerequisites: Docker Desktop with Docker Compose.
    Copy-Item .env.example .env
    ```
 
-2. Replace the placeholder password in `.env`, then start the stack:
+2. In `.env` replace the placeholders: the database password, and the first administrator
+   (`ADMIN_USERNAME` and `ADMIN_PASSWORD`, at least 12 characters). Then start the stack:
 
    ```powershell
    docker compose up --build
    ```
 
-3. Open http://localhost:4200 and sign in with `DAB_Test` and `qwerty123`.
+3. Open http://localhost:4200 and sign in with the `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env`. The account is
+   created on the first start; changing the password in `.env` later does not change an existing account.
 
 The browser talks to the API through Caddy at `/api`; the API connects to
 PostgreSQL on Docker's internal network. The database is stored in the
