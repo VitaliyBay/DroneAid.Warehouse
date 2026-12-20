@@ -50,6 +50,21 @@ Not translated, by design:
 - API error codes are defined in `DronesController` and `AuthenticationController`;
   each has an `error.<code>` entry in every dictionary.
 
+## Automated checks
+
+Key parity is checked at build time by the `Messages` type. Unit tests in
+`i18n/i18n.service.spec.ts` check the rest, for every language:
+
+- no empty texts and no stray spaces around a text;
+- the same `{placeholders}` as English (a language may use one twice or once);
+- all four plural forms (`.one`, `.few`, `.many`, `.other`) for each plural text.
+
+They also cover `I18nService`: `t()` with placeholders, the Ukrainian plural
+forms (1, 2, 5, 11, 21, 22 and a fraction), `date()` and `timeAgo()` in each
+language, and `error()` for known codes, unknown codes and no body.
+Adding a language only needs a new entry in `LANGUAGES`; the tests then run for
+it too.
+
 ## Adding or changing text
 
 1. Add the key to `en.ts`, then to `uk.ts`, `es.ts`, and `ca.ts` (the build
