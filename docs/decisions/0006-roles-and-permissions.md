@@ -17,7 +17,7 @@ to one drone. Open question Q2 asked how rights are modelled.
   `users.manage`. A role is a fixed set of permissions (`Roles`): **SuperAdmin** (all), **Mentor**
   (`drones.view`, `drones.edit`, `stock.view`), **MentorViewer** (`drones.view`, `stock.view`). The warehouse (stock,
   requests, build capacity) can be changed only with `stock.manage`, which only the super administrator has.
-  `donor-links.manage` and the donor role arrive with the donor links.
+  `donor-links.manage` (mentor and super administrator, see [ADR-0007](0007-donor-links.md)) was added with the donor links.
 - **Per-account exceptions.** The super administrator can give one account extra permissions or take some of its
   role's permissions away (`users.ExtraPermissions`, `users.RemovedPermissions`). The effective set is
   *role + extra − removed*. A super administrator always has everything: its exceptions are ignored, so the system

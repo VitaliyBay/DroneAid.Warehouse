@@ -781,3 +781,54 @@ form.da-card.editor {
 .da-btn.da-on-blue.is-current {
   box-shadow: inset 0 -3px 0 var(--da-yellow);
 }
+
+// Donor page and donor links
+.donor-page {
+  margin-inline: auto;
+  max-width: 44rem;
+  padding: var(--da-space-4);
+}
+
+.donor-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--da-space-4);
+}
+
+.donor-brand {
+  color: var(--da-primary);
+}
+
+.donor-card {
+  padding: var(--da-space-5);
+}
+
+.donor-list {
+  display: grid;
+  gap: var(--da-space-2);
+  list-style: none;
+  margin: 0 0 var(--da-space-4);
+  padding: 0;
+}
+
+.donor-links {
+  display: grid;
+  gap: var(--da-space-3);
+  list-style: none;
+  margin: var(--da-space-3) 0 0;
+  padding: 0;
+
+  li {
+    border-top: 1px solid var(--da-border);
+    padding-top: var(--da-space-3);
+  }
+}
+
+.donor-link-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--da-space-2);
+  margin-bottom: var(--da-space-2);
+}

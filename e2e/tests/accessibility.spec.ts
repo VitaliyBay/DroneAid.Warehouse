@@ -107,6 +107,29 @@ for (const viewport of VIEWPORTS) {
       await expectNoViolations(page);
     });
 
+    test('donor links on the drone detail, and the donor page before and after the passcode', async ({ page, request, browser }) => {
+      const drone = await createDroneViaApi(request, 'Digital');
+      await request.post(`/api/drones/${drone.id}/videos`, { data: { url: 'https://example.com/video', label: 'Flight' } });
+      await page.goto(`/drones/${drone.id}`);
+      await page.getByRole('button', { name: 'Create a link' }).click();
+      await page.getByLabel('Passcode (optional)').fill('axe-passcode');
+      await page.getByRole('button', { name: 'Create link' }).click();
+      await expect(page.getByTestId('donor-link-url')).toBeVisible();
+      await expectNoViolations(page);
+
+      const path = new URL((await page.getByTestId('donor-link-url').textContent())!.trim()).pathname;
+      const donor = await browser.newContext({ storageState: SIGNED_OUT, viewport: { width: viewport.width, height: viewport.height } });
+      const view = await donor.newPage();
+      await view.goto(path);
+      await expect(view.getByLabel('Passcode')).toBeVisible();
+      await expectNoViolations(view);
+      await view.getByLabel('Passcode').fill('axe-passcode');
+      await view.getByRole('button', { name: 'Open' }).click();
+      await expect(view.getByRole('heading', { level: 1 })).toBeVisible();
+      await expectNoViolations(view);
+      await donor.close();
+    });
+
     test('change password with a field error', async ({ page }) => {
       await page.goto('/change-password');
       await page.getByRole('button', { name: 'Change password' }).last().click();

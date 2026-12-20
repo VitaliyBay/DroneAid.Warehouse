@@ -20,7 +20,7 @@ public sealed class AuthenticationTests
         await client.PostAsJsonAsync("/api/auth/login", body, ApiFactory.Json);
 
     [Fact]
-    public async Task Only_the_login_logout_and_health_endpoints_are_open_to_anonymous_visitors()
+    public async Task Only_the_login_logout_donor_and_health_endpoints_are_open_to_anonymous_visitors()
     {
         using var factory = new ApiFactory();
 
@@ -32,7 +32,7 @@ public sealed class AuthenticationTests
             .ToList();
 
         Assert.Equal(
-            ["/health", "/health/live", "/health/ready", "/openapi/{documentName}.json", "api/auth/login", "api/auth/logout"],
+            ["/health", "/health/live", "/health/ready", "/openapi/{documentName}.json", "api/auth/login", "api/auth/logout", "api/donor/access", "api/donor/drone", "api/donor/logout"],
             open);
     }
 

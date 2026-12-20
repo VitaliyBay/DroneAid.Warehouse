@@ -22,7 +22,7 @@ merging a change; each is fast enough to run often.
   login, every `api/drones` endpoint, and the `api/inventory` endpoints.
 - `AuthorizationTests` calls **every endpoint as every role** (and with per-account exceptions) and compares the
   forbidden ones with the permission each endpoint declares; another test fails when an endpoint names no permission.
-  A new endpoint therefore needs a line in its endpoint table. `AccountsTests` covers accounts, temporary passwords,
+  A new endpoint therefore needs a line in its endpoint table. `DonorLinksTests` covers donor links (hashes only stored, the narrow view, identical refusals, block and renewal, sessions, audit). `AccountsTests` covers accounts, temporary passwords,
   password change, reset and the audit trail.
 - The in-memory provider does not enforce PostgreSQL specifics (migrations,
   column types, unique indexes). `Postgres/` in the same project runs against a

@@ -12,8 +12,9 @@ public static class Permissions
     public const string StockView = "stock.view";
     public const string StockManage = "stock.manage";
     public const string UsersManage = "users.manage";
+    public const string DonorLinksManage = "donor-links.manage";
 
-    public static readonly IReadOnlyList<string> All = [DronesView, DronesEdit, StockView, StockManage, UsersManage];
+    public static readonly IReadOnlyList<string> All = [DronesView, DronesEdit, StockView, StockManage, UsersManage, DonorLinksManage];
 }
 
 public static class Roles
@@ -27,7 +28,7 @@ public static class Roles
     private static readonly Dictionary<string, string[]> PermissionsByRole = new(StringComparer.Ordinal)
     {
         [SuperAdmin] = [.. Permissions.All],
-        [Mentor] = [Permissions.DronesView, Permissions.DronesEdit, Permissions.StockView],
+        [Mentor] = [Permissions.DronesView, Permissions.DronesEdit, Permissions.StockView, Permissions.DonorLinksManage],
         [MentorViewer] = [Permissions.DronesView, Permissions.StockView]
     };
 

@@ -21,8 +21,7 @@ Decision: [ADR-0001](decisions/0001-hosting-contabo-coolify.md). Production is t
 
 ## Before going public
 
-- Every API call now needs a session ([ADR-0005](decisions/0005-authentication-sessions.md)), and there are roles now ([ADR-0006](decisions/0006-roles-and-permissions.md)), but the donor
-  links and administrator MFA are not built yet. Keep the site gated (Coolify basic auth on the resource, or
+- Every API call now needs a session ([ADR-0005](decisions/0005-authentication-sessions.md)), and there are roles now ([ADR-0006](decisions/0006-roles-and-permissions.md)), and donor links too, but administrator MFA is not built yet. Keep the site gated (Coolify basic auth on the resource, or
   Cloudflare Access) until they are. See [free deployment options](architecture/free-deployment-options.md).
 
 ## Variables

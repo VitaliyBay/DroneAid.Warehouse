@@ -22,6 +22,15 @@ public sealed class AuthOptions
     /// </summary>
     public int LoginRequestsPerMinute { get; set; } = 30;
 
+    /// <summary>A donor's session on a link (it is short on purpose: a donor only looks).</summary>
+    public TimeSpan DonorSessionLifetime { get; set; } = TimeSpan.FromHours(2);
+
+    /// <summary>How long a new donor link works when the mentor does not say.</summary>
+    public int DonorLinkDefaultDays { get; set; } = 30;
+
+    /// <summary>Donor passcode checks per minute in total (each costs a password hash).</summary>
+    public int DonorRequestsPerMinute { get; set; } = 30;
+
     /// <summary>
     /// Whether the session cookie is sent only over HTTPS. Unset means: yes everywhere except the Development
     /// environment (local Docker runs on plain http://localhost).

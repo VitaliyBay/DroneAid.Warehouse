@@ -12,6 +12,10 @@ public sealed class DroneAidDbContext(DbContextOptions<DroneAidDbContext> option
 
     public DbSet<AuthAuditEvent> AuthAuditEvents => Set<AuthAuditEvent>();
 
+    public DbSet<DonorLink> DonorLinks => Set<DonorLink>();
+
+    public DbSet<DonorSession> DonorSessions => Set<DonorSession>();
+
     public DbSet<ComponentType> ComponentTypes => Set<ComponentType>();
 
     public DbSet<ComponentStock> ComponentStock => Set<ComponentStock>();
@@ -55,6 +59,25 @@ public sealed class DroneAidDbContext(DbContextOptions<DroneAidDbContext> option
         session.HasIndex(item => item.TokenHash).IsUnique();
         session.HasIndex(item => item.UserId);
         session.HasOne(item => item.User).WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        var donorLink = modelBuilder.Entity<DonorLink>();
+        donorLink.ToTable("donor_links");
+        donorLink.HasKey(item => item.Id);
+        donorLink.Property(item => item.TokenHash).HasMaxLength(64).IsRequired();
+        donorLink.HasIndex(item => item.TokenHash).IsUnique();
+        donorLink.HasIndex(item => item.DroneId);
+        donorLink.Property(item => item.PasscodeHash).IsRequired();
+        donorLink.Property(item => item.PasscodeSalt).IsRequired();
+        donorLink.Property(item => item.ConcurrencyStamp).IsConcurrencyToken();
+        donorLink.HasOne(item => item.Drone).WithMany().HasForeignKey(item => item.DroneId).OnDelete(DeleteBehavior.Cascade);
+
+        var donorSession = modelBuilder.Entity<DonorSession>();
+        donorSession.ToTable("donor_sessions");
+        donorSession.HasKey(item => item.Id);
+        donorSession.Property(item => item.TokenHash).HasMaxLength(64).IsRequired();
+        donorSession.HasIndex(item => item.TokenHash).IsUnique();
+        donorSession.HasIndex(item => item.DonorLinkId);
+        donorSession.HasOne(item => item.DonorLink).WithMany().HasForeignKey(item => item.DonorLinkId).OnDelete(DeleteBehavior.Cascade);
 
         var authEvent = modelBuilder.Entity<AuthAuditEvent>();
         authEvent.ToTable("auth_audit_events");

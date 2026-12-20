@@ -16,6 +16,12 @@ public static class AuthAuditEventTypes
     public const string UserCreated = "UserCreated";
     public const string UserUpdated = "UserUpdated";
     public const string PasswordReset = "PasswordReset";
+    public const string DonorLinkCreated = "DonorLinkCreated";
+    public const string DonorLinkRenewed = "DonorLinkRenewed";
+    public const string DonorLinkRevoked = "DonorLinkRevoked";
+    public const string DonorPasscodeChanged = "DonorPasscodeChanged";
+    public const string DonorAccess = "DonorAccess";
+    public const string DonorLinkBlocked = "DonorLinkBlocked";
 }
 
 /// <summary>

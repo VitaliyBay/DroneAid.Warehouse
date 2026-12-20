@@ -1,6 +1,11 @@
 :80 {
     encode zstd gzip
 
+    # A donor's link carries a secret in its address: never pass it on in the Referer header to the video sites the
+    # page links to, and keep these pages out of search engines.
+    header Referrer-Policy "no-referrer"
+    header X-Robots-Tag "noindex, nofollow"
+
     handle /api/* {
         reverse_proxy api:8080
     }

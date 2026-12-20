@@ -27,14 +27,21 @@ export function statusClass(status: DroneStatus): string {
 }
 
 /** What the API allows one person to do (names match the API's permissions). */
-export type Permission = 'drones.view' | 'drones.edit' | 'stock.view' | 'stock.manage' | 'users.manage';
+export type Permission =
+  | 'drones.view'
+  | 'drones.edit'
+  | 'stock.view'
+  | 'stock.manage'
+  | 'users.manage'
+  | 'donor-links.manage';
 
 export const PERMISSIONS: readonly Permission[] = [
   'drones.view',
   'drones.edit',
   'stock.view',
   'stock.manage',
-  'users.manage'
+  'users.manage',
+  'donor-links.manage'
 ];
 
 export type RoleName = 'SuperAdmin' | 'Mentor' | 'MentorViewer';
@@ -45,6 +52,36 @@ export interface LoginResponse {
   permissions: Permission[];
   /** True while the password is a temporary one: only changing it works until then. */
   mustChangePassword: boolean;
+}
+
+export type DonorLinkStatus = 'Active' | 'Expired' | 'Revoked' | 'Blocked';
+
+export interface DonorLink {
+  id: string;
+  droneId: string;
+  status: DonorLinkStatus;
+  createdAtUtc: string;
+  expiresAtUtc: string;
+  revokedAtUtc: string | null;
+}
+
+/** Returned once when a link is created: the secret path and the passcode cannot be looked up later. */
+export interface CreatedDonorLink {
+  link: DonorLink;
+  path: string;
+  passcode: string;
+}
+
+/** What a donor sees of one drone. */
+export interface DonorDrone {
+  code: string;
+  nickname: string;
+  type: DroneType;
+  status: DroneStatus;
+  statusChangedAtUtc: string;
+  linkExpiresAtUtc: string;
+  components: { name: string; detail: string | null; quantity: number }[];
+  videos: { url: string; label: string | null; testedOn: string | null }[];
 }
 
 export interface UserAccount {

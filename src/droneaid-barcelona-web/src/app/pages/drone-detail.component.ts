@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 
 import { AuthService } from '../core/auth.service';
 import { DroneService } from '../core/drone.service';
+import { DonorLinksComponent } from '../shared/donor-links.component';
 import { DroneDetail, DroneIssue, DroneVideo, statusClass } from '../core/models';
 import { I18nService } from '../i18n/i18n.service';
 import {
@@ -18,7 +19,7 @@ const COLLAPSED_COMPONENTS = 7;
 
 @Component({
   selector: 'app-drone-detail',
-  imports: [ReactiveFormsModule, RouterLink, ComponentsEditorComponent],
+  imports: [ReactiveFormsModule, RouterLink, ComponentsEditorComponent, DonorLinksComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="crumbs"><a routerLink="/drones">← {{ i18n.t('detail.allDrones') }}</a></div>
@@ -120,6 +121,9 @@ const COLLAPSED_COMPONENTS = 7;
               }
             }
           </section>
+          @if (canManageLinks) {
+            <app-donor-links [droneId]="d.id" />
+          }
         </div>
       </div>
 
@@ -252,6 +256,10 @@ export class DroneDetailComponent implements OnInit {
   readonly i18n = inject(I18nService);
   /** Only what the person may do is offered; the API refuses everything else anyway. */
   private readonly auth = inject(AuthService);
+  get canManageLinks(): boolean {
+    return this.auth.can('donor-links.manage');
+  }
+
   get canEdit(): boolean {
     return this.auth.can('drones.edit');
   }
