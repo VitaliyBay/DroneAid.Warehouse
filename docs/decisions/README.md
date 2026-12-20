@@ -13,3 +13,4 @@ Never edit an accepted ADR's decision; supersede it with a new one.
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-hosting-contabo-coolify.md) | Hosting: Contabo VPS with Coolify | Proposed |
+| [0002](0002-default-components.md) | Default component lists: servo yes, GPS no, battery stays | Accepted |
