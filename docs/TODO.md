@@ -13,7 +13,7 @@ section.
 
 Spec: `features/drone-registry-mvp.md`.
 
-- [ ] Confirm MVP statuses (Available, In testing, Needs repair, Unavailable)
+- [x] Confirm MVP statuses (Available, In testing, Needs repair, Unavailable)
   and whether the drone code is editable after creation. (#1)
 - [x] Add drone, component, issue, and flight-video data model and API
   (create, list with search/filter, detail, edit), with tests.
