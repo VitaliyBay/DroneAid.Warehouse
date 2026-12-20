@@ -106,7 +106,7 @@ examples for visible or contract changes. Do not merge with failing builds or un
 ## Gotchas
 
 - Do not commit `bin/`, `obj/`, coverage output, NuGet packages, `.env` files, or test-result directories.
-- The integration tests use an in-memory database, which skips the PostgreSQL raw-SQL migrations; the e2e suite covers
+- The integration tests use an in-memory database, which skips the PostgreSQL migrations; the e2e suite covers
   those against real PostgreSQL.
 - Never run `docker compose down -v` on the development stack: it deletes the database volume.
 - Caddy serves `index.html` with `no-cache`; hashed JS/CSS are cached for a year — keep that split when editing the

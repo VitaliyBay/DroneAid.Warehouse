@@ -19,8 +19,8 @@ merging a change; each is fast enough to run often.
 - Tests call endpoints over HTTP and assert status codes, stable error `code`
   values (the web app translates these), and response shapes. They cover health,
   login, every `api/drones` endpoint, and the `api/inventory` endpoints.
-- The in-memory provider does not enforce PostgreSQL specifics (raw-SQL
-  migrations, column types). The end-to-end layer covers those against the real
+- The in-memory provider does not enforce PostgreSQL specifics (migrations,
+  column types). The end-to-end layer covers those against the real
   database.
 - Add a test here for every new endpoint or error code, and a regression test for
   every bug fix (see `CultureIndependenceTests` for an example).

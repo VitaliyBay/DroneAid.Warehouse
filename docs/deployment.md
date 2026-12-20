@@ -62,7 +62,7 @@ localhost. The everyday development stack is `compose.yaml` (see the README).
 
 ## Updates and maintenance
 
-- App updates: push to `main` (or press Redeploy). Migrations apply on start.
+- App updates: push to `main` (or press Redeploy). Migrations apply on start (see [ADR-0004](decisions/0004-versioned-ef-migrations.md)). If the production database was created before versioned migrations, the first deploy of that change records the baseline in `__EFMigrationsHistory` without touching data (it refuses to start, with a clear message, if a table is missing); take a `pg_dump` backup before that deploy.
 - Rollback: redeploy a previous commit from Coolify's deployments list.
 - OS updates are on you: `apt update && apt upgrade` regularly; enable `unattended-upgrades`. Update Coolify from its UI.
 
