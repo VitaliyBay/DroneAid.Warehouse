@@ -1,6 +1,6 @@
 import { Component, inject, ChangeDetectionStrategy, effect, ElementRef, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { AuthService } from './core/auth.service';
@@ -9,7 +9,7 @@ import { LanguageSwitcherComponent } from './i18n/language-switcher.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, LanguageSwitcherComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LanguageSwitcherComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <a class="da-skip-link" href="#main" (click)="skipToMain($event)">{{ i18n.t('app.skip') }}</a>
@@ -20,6 +20,12 @@ import { LanguageSwitcherComponent } from './i18n/language-switcher.component';
           <span class="da-appbar-title">DroneAid<small>Barcelona</small></span>
         </a>
         <span class="da-spacer"></span>
+        <nav class="da-appnav" [attr.aria-label]="i18n.t('app.menu')">
+          @if (auth.can('users.manage')) {
+            <a class="da-btn da-btn-ghost da-btn-small da-on-blue" routerLink="/accounts" routerLinkActive="is-current" ariaCurrentWhenActive="page">{{ i18n.t('app.accounts') }}</a>
+          }
+          <a class="da-btn da-btn-ghost da-btn-small da-on-blue" routerLink="/change-password" routerLinkActive="is-current" ariaCurrentWhenActive="page">{{ i18n.t('app.changePassword') }}</a>
+        </nav>
         <span class="da-user">
           <app-language-switcher />
           <span class="da-user-name">{{ user.userName }}</span>

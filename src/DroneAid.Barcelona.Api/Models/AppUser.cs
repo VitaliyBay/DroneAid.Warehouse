@@ -4,17 +4,26 @@ public sealed class AppUser
 {
     public Guid Id { get; init; } = Guid.NewGuid();
 
-    public string UserName { get; init; } = string.Empty;
+    public string UserName { get; set; } = string.Empty;
 
-    public string NormalizedUserName { get; init; } = string.Empty;
+    public string NormalizedUserName { get; set; } = string.Empty;
 
-    public string PasswordHash { get; init; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
 
-    public string PasswordSalt { get; init; } = string.Empty;
+    public string PasswordSalt { get; set; } = string.Empty;
 
-    public string Role { get; init; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAtUtc { get; init; } = DateTimeOffset.UtcNow;
+
+    /// <summary>True while the password is a temporary one: only changing it works until then.</summary>
+    public bool MustChangePassword { get; set; }
+
+    /// <summary>Permissions this account has on top of its role (see <see cref="Security.Roles.Effective" />).</summary>
+    public List<string> ExtraPermissions { get; set; } = [];
+
+    /// <summary>Permissions of the role that this account does not have.</summary>
+    public List<string> RemovedPermissions { get; set; } = [];
 
     /// <summary>A deactivated account cannot sign in and its sessions stop working at once; the record stays for the audit trail.</summary>
     public bool IsActive { get; set; } = true;

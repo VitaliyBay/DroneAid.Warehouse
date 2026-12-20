@@ -3,6 +3,7 @@ import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
+import { AuthService } from '../core/auth.service';
 import { DroneService } from '../core/drone.service';
 import { DroneDetail, DroneIssue, DroneVideo, statusClass } from '../core/models';
 import { I18nService } from '../i18n/i18n.service';
@@ -33,7 +34,9 @@ const COLLAPSED_COMPONENTS = 7;
             <span class="da-pill head-pill">{{ i18n.t('card.updated', { when: i18n.timeAgo(d.updatedAtUtc) }) }}</span>
           </div>
         </div>
-        <a class="da-btn da-btn-accent" [routerLink]="['/drones', d.id, 'edit']">✎ {{ i18n.t('detail.editDrone') }}</a>
+        @if (canEdit) {
+          <a class="da-btn da-btn-accent" [routerLink]="['/drones', d.id, 'edit']">✎ {{ i18n.t('detail.editDrone') }}</a>
+        }
       </div>
 
       @if (message()) {
@@ -62,7 +65,9 @@ const COLLAPSED_COMPONENTS = 7;
             <h2 id="videos-title">
               {{ i18n.t('detail.videos') }}
               @if (videoEditor() === null) {
-                <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="startVideo(null)">＋ {{ i18n.t('detail.addLink') }}</button>
+                @if (canEdit) {
+                  <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="startVideo(null)">＋ {{ i18n.t('detail.addLink') }}</button>
+                }
               }
             </h2>
             <p class="da-hint">{{ i18n.t('detail.videosHint') }}</p>
@@ -105,7 +110,9 @@ const COLLAPSED_COMPONENTS = 7;
                     <small>{{ host(video.url) }}{{ video.testedOn ? ' · ' + i18n.date(video.testedOn) : '' }}</small>
                   </span>
                 </a>
-                <button type="button" class="da-btn da-btn-ghost da-btn-small" (click)="startVideo(video)" [attr.aria-label]="i18n.t('detail.editVideoAria', { name: video.label || host(video.url) })">{{ i18n.t('common.edit') }}</button>
+                @if (canEdit) {
+                  <button type="button" class="da-btn da-btn-ghost da-btn-small" (click)="startVideo(video)" [attr.aria-label]="i18n.t('detail.editVideoAria', { name: video.label || host(video.url) })">{{ i18n.t('common.edit') }}</button>
+                }
               </div>
             } @empty {
               @if (videoEditor() === null) {
@@ -122,7 +129,9 @@ const COLLAPSED_COMPONENTS = 7;
             <h2 id="components-title">
               {{ i18n.t('detail.components') }}
               @if (!editingComponents()) {
-                <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="startEditComponents(d)">✎ {{ i18n.t('common.edit') }}</button>
+                @if (canEdit) {
+                  <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="startEditComponents(d)">✎ {{ i18n.t('common.edit') }}</button>
+                }
               }
             </h2>
             @if (editingComponents()) {
@@ -158,7 +167,9 @@ const COLLAPSED_COMPONENTS = 7;
             <h2 id="issues-title">
               {{ i18n.t('detail.issues') }}
               @if (issueEditor() === null) {
-                <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="startIssue(null)">＋ {{ i18n.t('detail.reportIssue') }}</button>
+                @if (canEdit) {
+                  <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="startIssue(null)">＋ {{ i18n.t('detail.reportIssue') }}</button>
+                }
               }
             </h2>
 
@@ -212,9 +223,11 @@ const COLLAPSED_COMPONENTS = 7;
                   <p>{{ issue.description }}</p>
                 }
                 <p class="issue-meta">{{ issueMeta(issue) }}</p>
-                <button type="button" class="da-btn da-btn-ghost da-btn-small" (click)="startIssue(issue)">
-                  {{ issue.status === 'Open' ? i18n.t('detail.issueEditResolve') : i18n.t('common.edit') }}
-                </button>
+                @if (canEdit) {
+                  <button type="button" class="da-btn da-btn-ghost da-btn-small" (click)="startIssue(issue)">
+                    {{ issue.status === 'Open' ? i18n.t('detail.issueEditResolve') : i18n.t('common.edit') }}
+                  </button>
+                }
               </article>
             } @empty {
               @if (issueEditor() === null) {
@@ -237,6 +250,8 @@ export class DroneDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly formBuilder = inject(FormBuilder);
   readonly i18n = inject(I18nService);
+  /** Only what the person may do is offered; the API refuses everything else anyway. */
+  readonly canEdit = inject(AuthService).can('drones.edit');
 
   readonly collapsedCount = COLLAPSED_COMPONENTS;
   readonly statusClass = statusClass;

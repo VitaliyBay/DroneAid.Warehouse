@@ -4,6 +4,8 @@ using DroneAid.Barcelona.Api.Data;
 using DroneAid.Barcelona.Api.Infrastructure;
 using DroneAid.Barcelona.Api.Inventory;
 using DroneAid.Barcelona.Api.Models;
+using DroneAid.Barcelona.Api.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,6 +13,7 @@ namespace DroneAid.Barcelona.Api.Controllers;
 
 [ApiController]
 [Route("api/drones")]
+[Authorize(Policy = Permissions.DronesView)]
 public sealed class DronesController(DroneAidDbContext database, ILogger<DronesController> logger) : ControllerBase
 {
     private const int MaxComponents = 100;
@@ -149,6 +152,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
             : Ok(ToDetail(drone));
     }
 
+    [Authorize(Policy = Permissions.DronesEdit)]
     [HttpPost]
     public async Task<ActionResult<DroneDetailResponse>> Create(
         [FromBody] CreateDroneRequest request,
@@ -197,6 +201,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return CreatedAtAction(nameof(Get), new { id = drone.Id }, ToDetail(drone));
     }
 
+    [Authorize(Policy = Permissions.DronesEdit)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<DroneDetailResponse>> Update(
         Guid id,
@@ -250,6 +255,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return Ok(ToDetail(drone));
     }
 
+    [Authorize(Policy = Permissions.DronesEdit)]
     [HttpPut("{id:guid}/components")]
     public async Task<ActionResult<DroneDetailResponse>> ReplaceComponents(
         Guid id,
@@ -284,6 +290,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return Ok(ToDetail(drone));
     }
 
+    [Authorize(Policy = Permissions.DronesEdit)]
     [HttpPost("{id:guid}/issues")]
     public async Task<ActionResult<DroneDetailResponse>> AddIssue(
         Guid id,
@@ -310,6 +317,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return Ok(ToDetail(drone));
     }
 
+    [Authorize(Policy = Permissions.DronesEdit)]
     [HttpPut("{id:guid}/issues/{issueId:guid}")]
     public async Task<ActionResult<DroneDetailResponse>> UpdateIssue(
         Guid id,
@@ -336,6 +344,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return Ok(ToDetail(drone));
     }
 
+    [Authorize(Policy = Permissions.DronesEdit)]
     [HttpPost("{id:guid}/videos")]
     public async Task<ActionResult<DroneDetailResponse>> AddVideo(
         Guid id,
@@ -362,6 +371,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return Ok(ToDetail(drone));
     }
 
+    [Authorize(Policy = Permissions.DronesEdit)]
     [HttpPut("{id:guid}/videos/{videoId:guid}")]
     public async Task<ActionResult<DroneDetailResponse>> UpdateVideo(
         Guid id,
@@ -388,6 +398,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return Ok(ToDetail(drone));
     }
 
+    [Authorize(Policy = Permissions.DronesEdit)]
     [HttpDelete("{id:guid}/videos/{videoId:guid}")]
     public async Task<ActionResult<DroneDetailResponse>> RemoveVideo(
         Guid id,

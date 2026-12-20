@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using DroneAid.Barcelona.Api.Contracts;
 using DroneAid.Barcelona.Api.Security;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +20,7 @@ public static class AuthenticationConfiguration
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<SessionService>();
         services.AddScoped<SignInService>();
+        services.AddScoped<AccountService>();
         services.AddAuthentication(SessionAuthentication.Scheme)
             .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(SessionAuthentication.Scheme, null);
         // Every sign-in attempt costs a password hash; without a cap a flood from outside would use all the CPU.
@@ -36,11 +38,23 @@ public static class AuthenticationConfiguration
                 window.QueueLimit = 0;
             });
         });
-        // Deny by default: an endpoint is open only when it says [AllowAnonymous].
-        services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+        services.AddSingleton<IAuthorizationHandler, PasswordChangeHandler>();
+        // Deny by default: an endpoint without its own policy needs a signed-in user, and an endpoint is open to
+        // everybody only when it says [AllowAnonymous]. Each permission is a policy: [Authorize(Policy = Permissions.X)].
+        services.AddAuthorization(authorization =>
+        {
+            authorization.FallbackPolicy = new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
-                .Build());
+                .AddRequirements(new PasswordChangeRequirement())
+                .Build();
+            foreach (var permission in Permissions.All)
+            {
+                authorization.AddPolicy(permission, policy => policy
+                    .RequireAuthenticatedUser()
+                    .AddRequirements(new PasswordChangeRequirement(), new PermissionRequirement(permission)));
+            }
+        });
         return services;
     }
 

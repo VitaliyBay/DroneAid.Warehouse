@@ -55,7 +55,9 @@ public sealed class HealthAndAuthenticationTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.ReadJsonAsync();
         Assert.Equal(TestAuth.AdminUserName, body.GetProperty("userName").GetString());
-        Assert.Equal("Administrator", body.GetProperty("role").GetString());
+        Assert.Equal("SuperAdmin", body.GetProperty("role").GetString());
+        Assert.Equal(5, body.GetProperty("permissions").GetArrayLength());
+        Assert.False(body.GetProperty("mustChangePassword").GetBoolean());
     }
 
     [Fact]

@@ -93,7 +93,7 @@ export class LoginComponent {
     this.error.set('');
     const { userName, password } = this.form.getRawValue();
     this.auth.login(userName, password).subscribe({
-      next: () => void this.router.navigateByUrl('/drones'),
+      next: (user) => void this.router.navigateByUrl(user.mustChangePassword ? '/change-password' : '/drones'),
       error: (error: unknown) => {
         this.error.set(this.i18n.error(error, 'login.failed'));
         this.submitting.set(false);

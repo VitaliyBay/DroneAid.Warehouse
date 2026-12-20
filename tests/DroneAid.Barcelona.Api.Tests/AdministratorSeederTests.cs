@@ -27,7 +27,7 @@ public sealed class AdministratorSeederTests
             NormalizedUserName = name.ToUpperInvariant(),
             PasswordHash = hash.Hash,
             PasswordSalt = hash.Salt,
-            Role = "Administrator",
+            Role = "SuperAdmin",
             IsActive = active
         };
     }
@@ -41,7 +41,7 @@ public sealed class AdministratorSeederTests
 
         var user = await database.Users.SingleAsync();
         Assert.Equal("Vitaliy", user.UserName);
-        Assert.Equal("Administrator", user.Role);
+        Assert.Equal("SuperAdmin", user.Role);
         Assert.True(user.IsActive);
         Assert.DoesNotContain("a-long-secret-pass", user.PasswordHash, StringComparison.Ordinal);
         Assert.True(PasswordHasher.Verify("a-long-secret-pass", user.PasswordHash, user.PasswordSalt));
