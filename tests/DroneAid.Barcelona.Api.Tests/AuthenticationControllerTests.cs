@@ -5,6 +5,8 @@ using DroneAid.Barcelona.Api.Models;
 using DroneAid.Barcelona.Api.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DroneAid.Barcelona.Api.Tests;
 
@@ -24,7 +26,7 @@ public sealed class AuthenticationControllerTests
             Role = "Administrator"
         });
         await database.SaveChangesAsync();
-        var controller = new AuthenticationController(database);
+        var controller = new AuthenticationController(database, NullLogger<AuthenticationController>.Instance);
 
         var result = await controller.Login(
             new LoginRequest { UserName = "dab_test", Password = "qwerty123" },
@@ -50,13 +52,30 @@ public sealed class AuthenticationControllerTests
             Role = "Administrator"
         });
         await database.SaveChangesAsync();
-        var controller = new AuthenticationController(database);
+        var controller = new AuthenticationController(database, NullLogger<AuthenticationController>.Instance);
 
         var result = await controller.Login(
             new LoginRequest { UserName = "DAB_Test", Password = "wrong-password" },
             CancellationToken.None);
 
         Assert.IsType<UnauthorizedObjectResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task A_failed_sign_in_is_logged_without_the_user_name_or_password()
+    {
+        await using var database = CreateDatabase();
+        var logger = new ListLogger<AuthenticationController>();
+        var controller = new AuthenticationController(database, logger);
+
+        await controller.Login(
+            new LoginRequest { UserName = "someone.private", Password = "hunter2-secret" },
+            CancellationToken.None);
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.DoesNotContain("someone.private", entry.Message);
+        Assert.DoesNotContain("hunter2", entry.Message);
     }
 
     private static DroneAidDbContext CreateDatabase()

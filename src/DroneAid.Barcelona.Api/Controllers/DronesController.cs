@@ -1,5 +1,7 @@
+using DroneAid.Barcelona.Api.Contracts;
 using DroneAid.Barcelona.Api.Contracts.Drones;
 using DroneAid.Barcelona.Api.Data;
+using DroneAid.Barcelona.Api.Infrastructure;
 using DroneAid.Barcelona.Api.Inventory;
 using DroneAid.Barcelona.Api.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +11,7 @@ namespace DroneAid.Barcelona.Api.Controllers;
 
 [ApiController]
 [Route("api/drones")]
-public sealed class DronesController(DroneAidDbContext database) : ControllerBase
+public sealed class DronesController(DroneAidDbContext database, ILogger<DronesController> logger) : ControllerBase
 {
     private const int MaxComponents = 100;
 
@@ -159,7 +161,7 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
         var code = request.Code!.Trim();
         if (await CodeExists(code, null, cancellationToken))
         {
-            return Conflict(Message(new ApiError("drone.code.duplicate", $"A drone with the code {code} already exists.", new { code })));
+            return Conflict(Message(DuplicateCode(code)));
         }
 
         var inputs = request.Components ?? DefaultComponentsFor(request.Type!.Value);
@@ -179,7 +181,17 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
         };
         drone.Components.AddRange(ToComponents(inputs));
         database.Drones.Add(drone);
-        await database.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            // Another request took the code between the check above and the save: the unique index decides.
+            return Conflict(Message(DuplicateCode(code)));
+        }
+
+        logger.LogInformation("Drone {DroneId} created ({Type})", drone.Id, drone.Type);
         return CreatedAtAction(nameof(Get), new { id = drone.Id }, ToDetail(drone));
     }
 
@@ -209,7 +221,7 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
         var code = request.Code!.Trim();
         if (await CodeExists(code, id, cancellationToken))
         {
-            return Conflict(Message(new ApiError("drone.code.duplicate", $"A drone with the code {code} already exists.", new { code })));
+            return Conflict(Message(DuplicateCode(code)));
         }
 
         drone.Code = code;
@@ -223,7 +235,16 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
         }
 
         drone.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        await database.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            return Conflict(Message(DuplicateCode(code)));
+        }
+
+        logger.LogInformation("Drone {DroneId} updated (status {Status})", drone.Id, drone.Status);
         return Ok(ToDetail(drone));
     }
 
@@ -257,6 +278,7 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
         database.DroneComponents.AddRange(replacements);
         drone.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await database.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Components of drone {DroneId} replaced ({Count} entries)", drone.Id, replacements.Count);
         return Ok(ToDetail(drone));
     }
 
@@ -381,12 +403,14 @@ public sealed class DronesController(DroneAidDbContext database) : ControllerBas
         drone.Videos.Remove(video);
         drone.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await database.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Video link {VideoId} removed from drone {DroneId}", video.Id, drone.Id);
         return Ok(ToDetail(drone));
     }
 
-    private static object Message(ApiError error) => new { code = error.Code, message = error.Message, args = error.Args };
+    private static object Message(ApiError error) => error.ToBody();
 
-    private sealed record ApiError(string Code, string Message, object? Args = null);
+    private static ApiError DuplicateCode(string code) =>
+        new("drone.code.duplicate", $"A drone with the code {code} already exists.", new { code });
 
     private static string Normalize(string code) => code.Trim().ToUpperInvariant();
 

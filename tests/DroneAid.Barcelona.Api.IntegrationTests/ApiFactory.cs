@@ -5,6 +5,7 @@ using DroneAid.Barcelona.Api.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,9 @@ namespace DroneAid.Barcelona.Api.IntegrationTests;
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly string databaseName = Guid.NewGuid().ToString();
+
+    /// <summary>Optional hook on every save, for tests that need the database to fail.</summary>
+    public ISaveChangesInterceptor? SaveChangesInterceptor { get; init; }
 
     public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web)
     {
@@ -37,7 +41,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 services.Remove(descriptor);
             }
 
-            services.AddDbContext<DroneAidDbContext>(options => options.UseInMemoryDatabase(databaseName));
+            services.AddDbContext<DroneAidDbContext>(options =>
+            {
+                options.UseInMemoryDatabase(databaseName);
+                if (SaveChangesInterceptor is not null)
+                {
+                    options.AddInterceptors(SaveChangesInterceptor);
+                }
+            });
         });
     }
 

@@ -47,8 +47,9 @@ Not translated, by design:
   language, even where forms are identical, so the structure is uniform.
 - `I18nService` offers `t(key, params)`, `plural(key, count)`, `date()`,
   `timeAgo()`, and `error()`; screens call it from templates.
-- API error codes are defined in `DronesController` and `AuthenticationController`;
-  each has an `error.<code>` entry in every dictionary.
+- API error codes are defined in the controllers and in `Infrastructure/ApiExceptionHandler` and `MvcConfiguration`
+  (`server.error`, `request.invalid`, `request.conflict`); each has an `error.<code>` entry in every dictionary.
+  The shape of every error is described in [API errors, logging and health](../architecture/api-errors-logging-health.md).
 
 ## Automated checks
 

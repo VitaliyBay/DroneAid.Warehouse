@@ -18,6 +18,8 @@ This directory holds the product documentation for DroneAid Warehouse.
   derived from the DroneAid.Barcelona brand, and where its tokens and classes live.
 - [Architecture](architecture/README.md) defines the Angular, ASP.NET Core,
   PostgreSQL, Docker, and hosting approach.
+- [API errors, logging and health](architecture/api-errors-logging-health.md) defines the error shape,
+  logging rules and health endpoints.
 - [Free deployment options](architecture/free-deployment-options.md) compares
   ways to use the app from anywhere at no cost, with the security steps to take
   first.
