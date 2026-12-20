@@ -37,7 +37,10 @@ code on the drone's label, instead of typing the code.
   OCR often adds, drops, or confuses a character next to a 0, so the app also
   tries close variants of the reading and prefers the one that matches a drone in
   the registry; the user can still correct it in the confirm step. Large,
-  well-lit, high-contrast print works best.
+  well-lit, high-contrast print works best. A label held upside down is read
+  too: when a camera frame (or a photo) has no code, the scanner tries the
+  picture turned by 180 degrees (the live scanner alternates frames, so upright
+  labels are not slowed down). QR codes and barcodes work in any rotation.
 
 - The drone code itself, for example `DABCN0001` (QR code, Code 128, Code 39,
   Data Matrix, or EAN-13).
