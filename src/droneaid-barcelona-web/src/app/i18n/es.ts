@@ -179,6 +179,9 @@ export const es: Messages = {
   'editor.empty': 'Aún no hay componentes.',
 
   'error.auth.invalid': 'El usuario o la contraseña no son correctos.',
+  'error.server.error': 'Algo salió mal en el servidor. Inténtalo de nuevo más tarde.',
+  'error.request.invalid': 'La solicitud no es válida. Revisa los datos introducidos.',
+  'error.request.conflict': 'Esto entra en conflicto con datos que ya existen. Recarga la página e inténtalo de nuevo.',
   'error.drone.notFound': 'No se ha encontrado el dron.',
   'error.issue.notFound': 'No se ha encontrado la incidencia.',
   'error.video.notFound': 'No se ha encontrado el enlace del vídeo.',

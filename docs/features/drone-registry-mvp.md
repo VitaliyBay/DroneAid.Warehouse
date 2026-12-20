@@ -133,8 +133,9 @@ the link, never the video).
 | `POST/PUT/DELETE /api/drones/{id}/videos[/{videoId}]` | Add, edit, or remove a video link. |
 
 Errors return `{ "code": "...", "message": "...", "args": {...} }` (the `code` is
-translated by the web app; see [Localization](localization.md)) with 400 (invalid), 404 (not found), or
-409 (duplicate code). Enums are sent as text (`InTesting`, `NeedsRepair`).
+translated by the web app; see [Localization](localization.md)) with 400 (invalid), 404 (not found),
+409 (duplicate code, also when two requests race for the same code), or 500 (`server.error` with a `traceId`; see
+[API errors, logging and health](../architecture/api-errors-logging-health.md)). Enums are sent as text (`InTesting`, `NeedsRepair`).
 
 ## Workflow
 

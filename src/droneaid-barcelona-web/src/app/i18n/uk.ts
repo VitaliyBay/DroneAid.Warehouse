@@ -179,6 +179,9 @@ export const uk: Messages = {
   'editor.empty': 'Компонентів ще немає.',
 
   'error.auth.invalid': 'Неправильне ім’я користувача або пароль.',
+  'error.server.error': 'Щось пішло не так на сервері. Спробуйте пізніше.',
+  'error.request.invalid': 'Запит недійсний. Перевірте введені дані.',
+  'error.request.conflict': 'Це суперечить даним, які вже існують. Оновіть сторінку й спробуйте ще раз.',
   'error.drone.notFound': 'Дрон не знайдено.',
   'error.issue.notFound': 'Проблему не знайдено.',
   'error.video.notFound': 'Посилання на відео не знайдено.',

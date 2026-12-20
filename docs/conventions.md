@@ -21,6 +21,8 @@ what tools can't.
 - Feature code in focused folders/namespaces (`Inventory/`, `Dispatch/`, `Infrastructure/`), not a catch-all `Helpers/`.
 - The API owns every business rule, validation and database access. Angular never talks to the database.
 - Errors return a stable error `code` (the web app translates it); tests assert the code, not the English message.
+  Use the shared `ApiError` type; never return a bare `{ message }`. Do not catch `Exception` in controllers: the global
+  handler logs it and answers 500 ([details](architecture/api-errors-logging-health.md)).
 - Async all the way, accept and pass `CancellationToken`. No `.Result` / `.Wait()`.
 - Logging: message templates, never string interpolation; never log secrets or personal data.
 - EF Core: schema changes through versioned migrations (never edit an applied one): change the model, then

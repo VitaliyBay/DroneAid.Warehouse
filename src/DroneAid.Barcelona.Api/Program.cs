@@ -1,7 +1,14 @@
 using DroneAid.Barcelona.Api.Data;
+using DroneAid.Barcelona.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (!builder.Environment.IsDevelopment())
+{
+    // One JSON object per line (with the trace id in its scope) so a log tool can filter and search it.
+    builder.Logging.AddJsonConsole(options => options.IncludeScopes = true);
+}
 
 var connectionString = builder.Configuration.GetConnectionString("DroneAidDatabase")
     ?? throw new InvalidOperationException(
@@ -10,6 +17,8 @@ var connectionString = builder.Configuration.GetConnectionString("DroneAidDataba
 builder.Services.AddDbContext<DroneAidDbContext>(options =>
     options.UseNpgsql(connectionString));
 builder.Services.AddDroneAidControllers();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddDroneAidHealthChecks();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularDevelopment", policy =>
@@ -28,8 +37,9 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseCors("AngularDevelopment");
-app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+app.UseCors("AngularDevelopment"); // before the handler, so error responses carry the CORS headers in development
+app.UseExceptionHandler(_ => { }); // the registered ApiExceptionHandler writes the response
+app.MapDroneAidHealth();
 app.MapControllers();
 
 app.Run();

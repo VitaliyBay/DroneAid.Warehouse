@@ -1,3 +1,4 @@
+using DroneAid.Barcelona.Api.Contracts;
 using DroneAid.Barcelona.Api.Contracts.Authentication;
 using DroneAid.Barcelona.Api.Data;
 using DroneAid.Barcelona.Api.Security;
@@ -8,7 +9,7 @@ namespace DroneAid.Barcelona.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthenticationController(DroneAidDbContext database) : ControllerBase
+public sealed class AuthenticationController(DroneAidDbContext database, ILogger<AuthenticationController> logger) : ControllerBase
 {
     [HttpPost("login")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
@@ -24,9 +25,12 @@ public sealed class AuthenticationController(DroneAidDbContext database) : Contr
 
         if (user is null || !PasswordHasher.Verify(request.Password, user.PasswordHash, user.PasswordSalt))
         {
-            return Unauthorized(new { code = "auth.invalid", message = "The username or password is incorrect." });
+            // Neither the typed user name nor the password is logged: people mistype one into the other.
+            logger.LogWarning("A sign-in attempt failed");
+            return Unauthorized(new ApiError("auth.invalid", "The username or password is incorrect.").ToBody());
         }
 
+        logger.LogInformation("User {UserId} signed in", user.Id);
         return Ok(new LoginResponse(user.UserName, user.Role));
     }
 }

@@ -4,6 +4,7 @@ using DroneAid.Barcelona.Api.Data;
 using DroneAid.Barcelona.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DroneAid.Barcelona.Api.Tests;
 
@@ -13,7 +14,7 @@ public sealed class DronesControllerTests
     public async Task Create_loads_default_components_for_an_analog_drone()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
 
         var detail = Created(await controller.Create(
             new CreateDroneRequest("DABCN0001", "Falcon", DroneType.Analog, null, null),
@@ -28,7 +29,7 @@ public sealed class DronesControllerTests
     public async Task Create_loads_default_components_for_a_digital_drone()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
 
         var detail = Created(await controller.Create(
             new CreateDroneRequest("DABCN0002", "Pico", DroneType.Digital, null, null),
@@ -42,7 +43,7 @@ public sealed class DronesControllerTests
     public async Task Create_loads_invoice_models_for_a_digital_drone()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
 
         var detail = Created(await controller.Create(
             new CreateDroneRequest("DABCN0003", "Digital", DroneType.Digital, null, null),
@@ -63,7 +64,7 @@ public sealed class DronesControllerTests
     public async Task Create_loads_invoice_models_for_an_analog_drone()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
 
         var detail = Created(await controller.Create(
             new CreateDroneRequest("DABCN0004", "Analog", DroneType.Analog, null, null),
@@ -82,7 +83,7 @@ public sealed class DronesControllerTests
     public async Task GetByCode_finds_a_drone_ignoring_case_and_padding()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         var created = Created(await controller.Create(
             new CreateDroneRequest("DABCN0007", "Scout", DroneType.Analog, null, null),
             CancellationToken.None));
@@ -96,7 +97,7 @@ public sealed class DronesControllerTests
     public async Task GetByCode_returns_not_found_for_an_unknown_code()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
 
         var result = await controller.GetByCode("NOPE", CancellationToken.None);
 
@@ -107,7 +108,7 @@ public sealed class DronesControllerTests
     public async Task Create_rejects_a_duplicate_code_ignoring_case()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         await controller.Create(new CreateDroneRequest("DABCN0001", "Falcon", DroneType.Analog, null, null), CancellationToken.None);
 
         var result = await controller.Create(
@@ -122,7 +123,7 @@ public sealed class DronesControllerTests
     public async Task Create_errors_include_a_code_the_web_app_can_translate()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         await controller.Create(new CreateDroneRequest("DABCN0001", "Falcon", DroneType.Analog, null, null), CancellationToken.None);
 
         var duplicate = Assert.IsType<ConflictObjectResult>(
@@ -144,7 +145,7 @@ public sealed class DronesControllerTests
     public async Task Create_rejects_missing_code_nickname_or_type(string code, string nickname, DroneType? type)
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
 
         var result = await controller.Create(
             new CreateDroneRequest(code, nickname, type, null, null),
@@ -157,7 +158,7 @@ public sealed class DronesControllerTests
     public async Task Create_rejects_a_component_quantity_below_one()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
 
         var result = await controller.Create(
             new CreateDroneRequest("DABCN0001", "Falcon", DroneType.Analog, null, [new ComponentInput("Frame", null, 0)]),
@@ -170,7 +171,7 @@ public sealed class DronesControllerTests
     public async Task List_searches_by_code_or_nickname_and_combines_filters()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
         await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.NeedsRepair);
         await Seed(controller, "DABCN0003", "Stork", DroneType.Analog, DroneStatus.Assembled);
@@ -185,7 +186,7 @@ public sealed class DronesControllerTests
     public async Task List_shows_drones_in_workflow_order()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Delivered);
         await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.Assembled);
         await Seed(controller, "DABCN0003", "Stork", DroneType.Analog, DroneStatus.ToOrder);
@@ -198,7 +199,7 @@ public sealed class DronesControllerTests
     public async Task Summary_counts_drones_by_status()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
         await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.Assembled);
         await Seed(controller, "DABCN0003", "Stork", DroneType.Analog, DroneStatus.NeedsRepair);
@@ -219,7 +220,7 @@ public sealed class DronesControllerTests
     public async Task Update_changes_data_and_records_the_status_change_time()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
         var before = drone.StatusChangedAtUtc;
         await Task.Delay(5);
@@ -239,7 +240,7 @@ public sealed class DronesControllerTests
     public async Task Update_rejects_a_code_used_by_another_drone()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
         var other = await Seed(controller, "DABCN0002", "Pico", DroneType.Analog, DroneStatus.Assembled);
 
@@ -255,7 +256,7 @@ public sealed class DronesControllerTests
     public async Task ReplaceComponents_changes_only_the_selected_drone()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         var first = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
         var second = await Seed(controller, "DABCN0002", "Pico", DroneType.Digital, DroneStatus.Assembled);
         var secondCount = second.Components.Count;
@@ -275,7 +276,7 @@ public sealed class DronesControllerTests
     public async Task Issues_can_be_reported_resolved_and_are_counted_as_open_in_the_list()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
 
         var withIssue = Ok(await controller.AddIssue(
@@ -299,7 +300,7 @@ public sealed class DronesControllerTests
     public async Task AddVideo_rejects_links_that_are_not_https(string url)
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
 
         var result = await controller.AddVideo(drone.Id, new VideoRequest(url, null, null), CancellationToken.None);
@@ -311,7 +312,7 @@ public sealed class DronesControllerTests
     public async Task Videos_can_be_added_edited_and_removed()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
         var drone = await Seed(controller, "DABCN0001", "Falcon", DroneType.Digital, DroneStatus.Assembled);
 
         var added = Ok(await controller.AddVideo(
@@ -332,7 +333,7 @@ public sealed class DronesControllerTests
     public async Task Get_returns_not_found_for_an_unknown_drone()
     {
         await using var database = CreateDatabase();
-        var controller = new DronesController(database);
+        var controller = new DronesController(database, NullLogger<DronesController>.Instance);
 
         var result = await controller.Get(Guid.NewGuid(), CancellationToken.None);
 

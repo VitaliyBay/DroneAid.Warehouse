@@ -10,7 +10,10 @@ Decision: [ADR-0001](decisions/0001-hosting-contabo-coolify.md). Production is t
   `/api/*` to `api:8080` ([Caddyfile](../src/droneaid-barcelona-web/Caddyfile)). Coolify's Traefik terminates TLS and
   routes the domain to container port 80.
 - `api` ([Dockerfile](../src/DroneAid.Barcelona.Api/Dockerfile)): runs as `Production`, listens on 8080 only on the
-  internal network. Migrations and the seed run on startup. Healthcheck: `GET /health`.
+  internal network. Migrations and the seed run on startup. Healthchecks: `GET /health/live` (process is up, never touches the database; this is what the Docker healthcheck calls,
+  so a database outage does not mark a healthy API unhealthy) and `GET /health/ready` (also needs PostgreSQL; point
+  monitoring and alerts at it; `GET /health` is the same as ready). Logs are one JSON line per
+  entry in `Production` (see [API errors, logging and health](architecture/api-errors-logging-health.md)).
 - `db`: PostgreSQL 17 with the `postgres-data` volume and a `pg_isready` healthcheck. `api` waits for it.
 - Start order: `db` healthy → `api` healthy → `web`.
 - No service publishes a host port. Never publish `api` or `db` directly to the internet.

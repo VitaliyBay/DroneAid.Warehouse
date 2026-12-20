@@ -91,7 +91,7 @@ These items belong to the post-MVP roadmap.
   audited component receipts and adjustments, and responsive workspace view.
 - [x] Accept readable enum values, such as request priority `Normal`, in MVC
   API request payloads.
-- [ ] Establish API error handling, validation, logging, and health checks. (#19)
+- [x] Establish API error handling, validation, logging, and health checks. (#19)
 - [ ] Add drone-specific component reservations, releases, and installation
   records after build configurations and drone records are available. (#20)
 

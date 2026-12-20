@@ -47,4 +47,23 @@ public sealed class PostgresApiTests
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
         Assert.Equal(1, await database.ScalarAsync<long>("SELECT count(*) FROM drones"));
     }
+
+    [PostgresFact]
+    public async Task Readiness_fails_with_503_when_the_database_is_gone_but_liveness_stays_up()
+    {
+        var database = await TestDatabase.CreateAsync();
+        using var factory = CreateFactory(database);
+        using var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready")).StatusCode);
+
+        await database.DisposeAsync();
+
+        var ready = await client.GetAsync("/health/ready");
+        var live = await client.GetAsync("/health/live");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
+        var body = await ready.Content.ReadAsStringAsync();
+        Assert.Contains("unhealthy", body);
+        Assert.DoesNotContain("droneaid_test_", body);
+        Assert.Equal(HttpStatusCode.OK, live.StatusCode);
+    }
 }
