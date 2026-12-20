@@ -102,7 +102,7 @@ These items belong to the post-MVP roadmap.
   tests (Playwright against a disposable Docker stack); see `testing.md`.
 - [x] Add database-backed integration tests against real PostgreSQL (the
   in-memory provider skips the SQL migrations). (#21)
-- [ ] Set formatting, linting, static analysis, and test checks in CI (run the
+- [x] Set formatting, linting, static analysis, and test checks in CI (run the
   .NET, Angular, and `scripts/run-e2e.ps1` suites on every push). (#22)
 - [ ] Verify all core workflows on phone, tablet, laptop, and desktop viewports. (#23)
 - [ ] Review accessibility: keyboard operation, labels, focus, contrast, and

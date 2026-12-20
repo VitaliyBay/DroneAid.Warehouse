@@ -9,6 +9,8 @@ public static class HealthConfiguration
 {
     private const string Ready = "ready";
 
+    private static readonly JsonSerializerOptions ResponseOptions = new(JsonSerializerDefaults.Web);
+
     public static IServiceCollection AddDroneAidHealthChecks(this IServiceCollection services)
     {
         // "live" has no checks at all: it only proves the process answers. Readiness adds the database.
@@ -51,6 +53,6 @@ public static class HealthConfiguration
                     entry => entry.Value.Status == HealthStatus.Healthy ? "healthy" : "unhealthy")
             }
             : new { status };
-        return context.Response.WriteAsync(JsonSerializer.Serialize(body, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        return context.Response.WriteAsync(JsonSerializer.Serialize(body, ResponseOptions));
     }
 }

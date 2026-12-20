@@ -86,6 +86,22 @@ Rules for writing end-to-end tests:
   `signInQuietly`.
 - Keep one behavior per test and make it independent of the others.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`; all four jobs must pass:
+
+| Job | What it checks |
+|---|---|
+| Backend (.NET) | `dotnet format`, build with **static analysis** (the "Recommended" analyzer set, configured in `Directory.Build.props` and `.editorconfig`; in CI every warning is an error), NuGet vulnerability check, unit and integration tests including the real-PostgreSQL ones |
+| Frontend (Angular) | **ESLint** (`npm run lint`), `npm audit` for production dependencies (high severity), unit tests, production build |
+| Production images | `docker compose -f docker-compose.prod.yml build` |
+| End-to-end (Playwright) | Type-checks the tests, then `scripts/run-e2e.ps1` (disposable Docker stack, real Chrome); the report is kept as an artifact when it fails |
+
+To reproduce the static analysis locally: `$env:CI='true'; dotnet build DroneAid.Barcelona.sln` (warnings become errors) and
+`npm run lint` in `src/droneaid-barcelona-web`. The vulnerability checks use public advisory databases, so a new advisory
+can turn a pull request red without any change in it: update the package (or record why it is safe) rather than
+disabling the step.
+
 ## Manual check on real phones
 
 Automated tests cannot use a real phone camera. Before a release, on an Android
@@ -104,5 +120,3 @@ photo** all worked.
 
 - Browser tests on browsers other than Chrome.
 - Accessibility audits and visual regression snapshots.
-- Running the suites automatically on every push (no CI yet; see
-  [TODO](TODO.md)).
