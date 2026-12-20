@@ -6,6 +6,7 @@ import { catchError, firstValueFrom, forkJoin, map, of } from 'rxjs';
 
 import { DroneService } from '../core/drone.service';
 import { extractDroneCode, ocrCodeCandidates } from '../core/scan-code';
+import { rotateHalfTurn } from '../core/scan-image';
 import { I18nService } from '../i18n/i18n.service';
 
 type ScanState = 'starting' | 'scanning' | 'unavailable';
@@ -200,6 +201,8 @@ export class CodeScannerComponent implements AfterViewInit, OnDestroy {
   private ocrWorker: import('tesseract.js').Worker | null = null;
   private ocrTimer: ReturnType<typeof setTimeout> | null = null;
   private lastOcrCode: string | null = null;
+  /** The label may be held upside down: when a frame has no code, the next one is turned by 180 degrees. */
+  private ocrUpsideDown = false;
 
   async ngAfterViewInit(): Promise<void> {
     this.closeButton().nativeElement.focus();
@@ -373,9 +376,13 @@ export class CodeScannerComponent implements AfterViewInit, OnDestroy {
         canvas.width = Math.min(900, Math.round(sw));
         canvas.height = Math.round((sh / sw) * canvas.width);
         canvas.getContext('2d')?.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-        const { data } = await worker.recognize(canvas);
+        const { data } = await worker.recognize(this.ocrUpsideDown ? rotateHalfTurn(canvas) : canvas);
         const candidates = ocrCodeCandidates(data.text);
         const code = candidates[0] ?? null;
+        if (!code) {
+          // Nothing readable this way up: try the other way up on the next frame.
+          this.ocrUpsideDown = !this.ocrUpsideDown;
+        }
         // Accept a code only when two readings in a row agree, to avoid misreads.
         if (code && code === this.lastOcrCode) {
           await this.finishOcr(candidates);
@@ -393,8 +400,19 @@ export class CodeScannerComponent implements AfterViewInit, OnDestroy {
   private async readTextFromImage(url: string): Promise<string[]> {
     try {
       const worker = await this.getOcrWorker();
-      const { data } = await worker.recognize(url);
-      return ocrCodeCandidates(data.text);
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.getContext('2d')?.drawImage(image, 0, 0);
+      const upright = ocrCodeCandidates((await worker.recognize(canvas)).data.text);
+      if (upright.length > 0) {
+        return upright;
+      }
+      // A label photographed upside down: read the picture turned by 180 degrees.
+      return ocrCodeCandidates((await worker.recognize(rotateHalfTurn(canvas))).data.text);
     } catch (error) {
       console.warn('Text reading (OCR) failed', error);
       return [];

@@ -7,7 +7,7 @@ merging a change; each is fast enough to run often.
 | --- | --- | --- | --- |
 | API unit tests | Controller and helper logic in isolation | `tests/DroneAid.Barcelona.Api.Tests` | `dotnet test DroneAid.Barcelona.sln` |
 | API integration tests | The real HTTP contract: routing, JSON, status codes, error codes, validation, seeding | `tests/DroneAid.Barcelona.Api.IntegrationTests` | `dotnet test DroneAid.Barcelona.sln` |
-| Angular unit tests | Scan code parsing and OCR text matching, drone code prefix, status helpers, translations and `I18nService` (plural, date, time-ago, errors), `DroneService` requests, `AuthService` and its guard, the component rows and editor, the drone form (prefix, scanned code, duplicate nickname, save) | `src/droneaid-barcelona-web/src/**/*.spec.ts` | `npm test -- --watch=false --browsers=ChromeHeadless` (from the web folder) |
+| Angular unit tests | Scan code parsing and OCR text matching, the 180° picture rotation used for upside-down labels, drone code prefix, status helpers, translations and `I18nService` (plural, date, time-ago, errors), `DroneService` requests, `AuthService` and its guard, the component rows and editor, the drone form (prefix, scanned code, duplicate nickname, save) | `src/droneaid-barcelona-web/src/**/*.spec.ts` | `npm test -- --watch=false --browsers=ChromeHeadless` (from the web folder) |
 | End-to-end tests | The whole system in a real browser: web, API, and PostgreSQL | `e2e/` (Playwright) | `./scripts/run-e2e.ps1` |
 
 ## API integration tests
@@ -56,7 +56,7 @@ What the suite covers:
   rejection, required fields, search and filters, status change, issues,
   flight-video links (https only).
 - **Code scanning:** a generated QR image uploaded through the photo fallback
-  opens the drone (plain code and link forms), unknown codes offer to add the
+  opens the drone (plain code and link forms), so does a printed text code, also upside down, unknown codes offer to add the
   drone, photos without a code show a message, and Chrome's fake camera proves
   the live scanner starts. Real phone cameras are tested by hand (see below).
 - **Responsive and language:** no horizontal scrolling at phone, tablet, laptop,
