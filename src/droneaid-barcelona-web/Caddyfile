@@ -5,6 +5,12 @@
         reverse_proxy api:8080
     }
 
+    # The API's health endpoints stay inside the Docker network (the Docker healthcheck reaches them directly).
+    # Without this rule the single-page fallback below would answer 200 with index.html.
+    handle /health* {
+        respond "Not found" 404
+    }
+
     handle {
         # Always revalidate the page so a new release shows up without a hard refresh;
         # the hashed JS/CSS files can be cached for a long time.
