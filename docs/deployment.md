@@ -62,9 +62,76 @@ localhost. The everyday development stack is `compose.yaml` (see the README).
 
 ## Updates and maintenance
 
-- App updates: push to `main` (or press Redeploy). Migrations apply on start (see [ADR-0004](decisions/0004-versioned-ef-migrations.md)). If the production database was created before versioned migrations, the first deploy of that change records the baseline in `__EFMigrationsHistory` without touching data (it refuses to start, with a clear message, if a table is missing); take a `pg_dump` backup before that deploy.
+- App updates: push to `main` (or press Redeploy). Migrations apply on start (see [ADR-0004](decisions/0004-versioned-ef-migrations.md)). The first deploy that contains the versioned migrations has its own checklist: [Deploying the versioned-migrations change](#deploying-the-versioned-migrations-change-adr-0004).
 - Rollback: redeploy a previous commit from Coolify's deployments list.
 - OS updates are on you: `apt update && apt upgrade` regularly; enable `unattended-upgrades`. Update Coolify from its UI.
+
+## Deploying the versioned-migrations change (ADR-0004)
+
+For whoever deploys the first version that contains `LegacyDatabaseAdopter` (an agent or a person). A production
+database created by an older version already holds all the tables and data. On start the API records the new baseline
+migration in `__EFMigrationsHistory` **without creating, altering or deleting anything**. Follow the steps in order and
+stop at any "STOP" line.
+
+**Never, at any point:** `docker compose down -v`, deleting or recreating the `postgres-data` volume, Coolify's
+"Delete persistent storage" / "Remove volumes", or changing `POSTGRES_PASSWORD` (it is stored in the volume on first
+start; changing the variable later does not change the password and breaks the connection). Do not edit
+`__EFMigrationsHistory` by hand unless a step below says so.
+
+### 1. Before the deploy (read-only plus a backup)
+
+Find the db container (`docker ps --filter name=db --format '{{.Names}}'`), then on the server:
+
+```bash
+DB=<db-container>
+# Backup, then prove it is readable and copy it OFF the server.
+docker exec $DB pg_dump -U droneaid -Fc droneaid > droneaid-pre-adr0004-$(date +%F).dump
+ls -l droneaid-pre-adr0004-*.dump                       # must not be empty
+docker exec -i $DB pg_restore --list < droneaid-pre-adr0004-*.dump | head   # must list tables
+# Record the "before" state.
+docker exec $DB psql -U droneaid -d droneaid -c '\dt'
+docker exec $DB psql -U droneaid -d droneaid -c 'select * from "__EFMigrationsHistory"'
+for t in users drones drone_components drone_issues drone_videos component_types component_stock component_requests drone_requests inventory_audit_events; do
+  echo -n "$t: "; docker exec $DB psql -U droneaid -d droneaid -tAc "select count(*) from $t"; done
+```
+
+- **STOP** if the backup is empty or `pg_restore --list` fails. Do not deploy without a restorable backup.
+- Expect these tables: `users, component_types, component_stock, component_requests, drone_requests, drones,
+  drone_components, drone_issues, drone_videos, inventory_audit_events` (plus `__EFMigrationsHistory`). Expect the history
+  to list `202611020001_AddDroneRequests`, `202611090001_AddDroneRegistry` and `202612160001_ReworkDroneStatuses`
+  (the last one may be missing on an older database; the adopter then applies the status rename itself).
+- **STOP and ask the owner** if a table is missing. The API will refuse to start on such a database (it names the
+  missing tables); nothing is changed, so no restore is needed, but it must be fixed deliberately.
+- Optional rehearsal (recommended for the first time): restore the dump into a throwaway local PostgreSQL 17 container
+  and start the new API image against it; check the "after" state below. Never point a rehearsal at the production
+  database.
+
+### 2. Deploy
+
+Redeploy from `main` in Coolify (or push). Keep the same environment variables. Watch the `api` logs. Do not start a
+second copy of the API manually.
+
+### 3. After the deploy (must all be true)
+
+```bash
+docker exec $DB psql -U droneaid -d droneaid -c 'select * from "__EFMigrationsHistory"'   # one row: ..._InitialCreate
+# row counts: identical to the "before" numbers (the status rename changes values, not counts)
+```
+
+- `api` is healthy, `GET https://<domain>/health` returns 200, and signing in works. Open a drone and check that its
+  components, issues and videos are shown.
+- The log line `Cannot load library libgssapi_krb5.so.2` is harmless noise.
+- Restarting the `api` container once more changes nothing (history stays one row).
+
+### 4. If something is wrong
+
+- **API refuses to start with "missing tables"**: nothing was changed. Redeploy the previous commit (it runs against the
+  same data) and report which tables are missing.
+- **Any other failure after the baseline was recorded**: do not restore over the live database to "try again". Redeploy
+  the previous commit first (the old migrations are idempotent, so the older version starts on the same data), keep the
+  logs, and report. Restore the pre-deploy dump (`pg_restore --clean --if-exists`) only if data is actually wrong or
+  missing, and only after confirming with the owner.
+- Keep the dump until the new version has run for a few days.
 
 ## Backups (not automated yet)
 
