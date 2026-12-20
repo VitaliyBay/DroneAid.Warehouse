@@ -20,8 +20,21 @@ merging a change; each is fast enough to run often.
   values (the web app translates these), and response shapes. They cover health,
   login, every `api/drones` endpoint, and the `api/inventory` endpoints.
 - The in-memory provider does not enforce PostgreSQL specifics (migrations,
-  column types). The end-to-end layer covers those against the real
-  database.
+  column types, unique indexes). `Postgres/` in the same project runs against a
+  **real PostgreSQL** instead: the migrations on a new database, adoption of a
+  database from before versioned migrations (data kept, refusal when a table is
+  missing, two instances at once), and the API's duplicate-code rule enforced by
+  the database. Each test creates and drops its own database.
+  Set `DRONEAID_TEST_POSTGRES` to an administrator connection string to run
+  them; without it they are skipped locally, but never in CI (CI starts a
+  PostgreSQL service):
+
+  ```powershell
+  docker run -d --rm --name droneaid-test-pg -p 5433:5432 -e POSTGRES_PASSWORD=test postgres:17-alpine
+  $env:DRONEAID_TEST_POSTGRES = 'Host=localhost;Port=5433;Username=postgres;Password=test'
+  dotnet test DroneAid.Barcelona.sln
+  docker stop droneaid-test-pg
+  ```
 - Add a test here for every new endpoint or error code, and a regression test for
   every bug fix (see `CultureIndependenceTests` for an example).
 

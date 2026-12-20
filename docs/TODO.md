@@ -100,7 +100,7 @@ These items belong to the post-MVP roadmap.
 - [x] Add initial automated unit tests for password hashing and login behavior.
 - [x] Add API integration tests (in-memory database) and browser end-to-end
   tests (Playwright against a disposable Docker stack); see `testing.md`.
-- [ ] Add database-backed integration tests against real PostgreSQL (the
+- [x] Add database-backed integration tests against real PostgreSQL (the
   in-memory provider skips the SQL migrations). (#21)
 - [ ] Set formatting, linting, static analysis, and test checks in CI (run the
   .NET, Angular, and `scripts/run-e2e.ps1` suites on every push). (#22)

@@ -1,0 +1,50 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Hosting;
+
+namespace DroneAid.Barcelona.Api.IntegrationTests.Postgres;
+
+/// <summary>The real API over real PostgreSQL: what only the database itself enforces.</summary>
+public sealed class PostgresApiTests
+{
+    private static WebApplicationFactory<Program> CreateFactory(TestDatabase database) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("ConnectionStrings:DroneAidDatabase", database.ConnectionString);
+        });
+
+    [PostgresFact]
+    public async Task The_app_starts_on_a_new_database_and_serves_drones()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        using var factory = CreateFactory(database);
+        using var client = factory.CreateClient();
+
+        var health = await client.GetAsync("/health");
+        var created = await client.PostAsJsonAsync("/api/drones", new { code = "PG-0001", nickname = "Pg", type = "Digital" }, ApiFactory.Json);
+        var found = await client.GetAsync("/api/drones/by-code/pg-0001");
+
+        Assert.Equal(HttpStatusCode.OK, health.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+        var drone = await found.Content.ReadFromJsonAsync<JsonElement>(ApiFactory.Json);
+        Assert.True(drone.GetProperty("components").GetArrayLength() > 0);
+    }
+
+    [PostgresFact]
+    public async Task The_database_refuses_two_drones_with_the_same_code_in_different_case()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        using var factory = CreateFactory(database);
+        using var client = factory.CreateClient();
+        await client.PostAsJsonAsync("/api/drones", new { code = "PG-0002", nickname = "One", type = "Analog" }, ApiFactory.Json);
+
+        var duplicate = await client.PostAsJsonAsync("/api/drones", new { code = "pg-0002", nickname = "Two", type = "Analog" }, ApiFactory.Json);
+
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        Assert.Equal(1, await database.ScalarAsync<long>("SELECT count(*) FROM drones"));
+    }
+}

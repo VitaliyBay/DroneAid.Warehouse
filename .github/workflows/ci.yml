@@ -16,6 +16,19 @@ jobs:
   backend:
     name: Backend (.NET)
     runs-on: ubuntu-latest
+    services:
+      # A real PostgreSQL for the tests that need one (migrations, database constraints).
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -29,6 +42,8 @@ jobs:
         run: dotnet build DroneAid.Barcelona.sln --no-restore --configuration Release
       - name: Test (unit and integration)
         run: dotnet test DroneAid.Barcelona.sln --no-build --configuration Release
+        env:
+          DRONEAID_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=ci-only-not-a-secret
 
   frontend:
     name: Frontend (Angular)
