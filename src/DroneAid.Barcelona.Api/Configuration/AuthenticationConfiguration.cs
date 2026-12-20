@@ -1,0 +1,68 @@
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using DroneAid.Barcelona.Api.Contracts;
+using DroneAid.Barcelona.Api.Security;
+using Microsoft.AspNetCore.Authentication;
+
+namespace Microsoft.Extensions.DependencyInjection;
+
+public static class AuthenticationConfiguration
+{
+    /// <summary>The header every state-changing API call must carry (see <see cref="UseDroneAidRequestGuard" />).</summary>
+    public const string RequestGuardHeader = "X-Requested-With";
+
+    public const string LoginRateLimit = "login";
+
+    public static IServiceCollection AddDroneAidAuthentication(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.Section));
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<SessionService>();
+        services.AddScoped<SignInService>();
+        services.AddAuthentication(SessionAuthentication.Scheme)
+            .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(SessionAuthentication.Scheme, null);
+        // Every sign-in attempt costs a password hash; without a cap a flood from outside would use all the CPU.
+        var limit = configuration.GetSection(AuthOptions.Section).Get<AuthOptions>()?.LoginRequestsPerMinute ?? new AuthOptions().LoginRequestsPerMinute;
+        services.AddRateLimiter(rateLimiter =>
+        {
+            rateLimiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            rateLimiter.OnRejected = async (context, token) =>
+                await context.HttpContext.Response.WriteAsJsonAsync(
+                    new ApiError("auth.rateLimited", "Too many sign-in attempts. Wait a minute and try again.").ToBody(), token);
+            rateLimiter.AddFixedWindowLimiter(LoginRateLimit, window =>
+            {
+                window.PermitLimit = limit;
+                window.Window = TimeSpan.FromMinutes(1);
+                window.QueueLimit = 0;
+            });
+        });
+        // Deny by default: an endpoint is open only when it says [AllowAnonymous].
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build());
+        return services;
+    }
+
+    /// <summary>
+    /// Second layer against cross-site request forgery (the cookie is already SameSite=Strict): a browser cannot add a
+    /// custom header to a request started by another site without a CORS preflight, which this API never allows.
+    /// </summary>
+    public static IApplicationBuilder UseDroneAidRequestGuard(this IApplicationBuilder app) =>
+        app.Use(async (context, next) =>
+        {
+            var method = context.Request.Method;
+            var changesState = !HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsOptions(method);
+            if (changesState
+                && context.Request.Path.StartsWithSegments("/api")
+                && !context.Request.Headers.ContainsKey(RequestGuardHeader))
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await context.Response.WriteAsJsonAsync(
+                    new ApiError("request.invalid", $"The {RequestGuardHeader} header is required.").ToBody());
+                return;
+            }
+
+            await next();
+        });
+}

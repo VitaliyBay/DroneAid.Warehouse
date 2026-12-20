@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, Page, test } from '@playwright/test';
 
-import { createDroneViaApi, signInQuietly } from './support';
+import { createDroneViaApi, SIGNED_OUT } from './support';
 
 /** WCAG 2.2 level A and AA (the standard the app is checked against, see docs/features/accessibility.md). */
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -27,23 +27,26 @@ for (const viewport of VIEWPORTS) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
     });
 
-    test('sign-in page', async ({ page }) => {
-      await page.goto('/login');
-      await expect(page.locator('#userName')).toBeVisible();
-      await expectNoViolations(page);
-    });
+    test.describe('signed out', () => {
+      test.use({ storageState: SIGNED_OUT });
 
-    test('sign-in page with an error', async ({ page }) => {
-      await page.goto('/login');
-      await page.locator('#userName').fill('nobody');
-      await page.locator('#password').fill('wrong-password');
-      await page.getByRole('button', { name: 'Sign in' }).click();
-      await expect(page.getByRole('alert')).toBeVisible();
-      await expectNoViolations(page);
+      test('sign-in page', async ({ page }) => {
+        await page.goto('/login');
+        await expect(page.locator('#userName')).toBeVisible();
+        await expectNoViolations(page);
+      });
+
+      test('sign-in page with an error', async ({ page }) => {
+        await page.goto('/login');
+        await page.locator('#userName').fill('nobody');
+        await page.locator('#password').fill('wrong-password');
+        await page.getByRole('button', { name: 'Sign in' }).click();
+        await expect(page.getByRole('alert')).toBeVisible();
+        await expectNoViolations(page);
+      });
     });
 
     test('drone list', async ({ page, request }) => {
-      await signInQuietly(page);
       await createDroneViaApi(request, 'Digital');
       await page.goto('/drones');
       await expect(page.locator('.drone').first()).toBeVisible();
@@ -51,7 +54,6 @@ for (const viewport of VIEWPORTS) {
     });
 
     test('drone list with a filter and no results', async ({ page }) => {
-      await signInQuietly(page);
       await page.goto('/drones');
       await page.getByPlaceholder(/search/i).fill('zzzz-no-such-drone');
       await expect(page.locator('.drone')).toHaveCount(0);
@@ -59,7 +61,6 @@ for (const viewport of VIEWPORTS) {
     });
 
     test('drone detail with an issue and a video', async ({ page, request }) => {
-      await signInQuietly(page);
       const drone = await createDroneViaApi(request, 'Analog');
       await request.post(`/api/drones/${drone.id}/issues`, {
         data: { title: 'Loose motor', description: 'Vibration', status: 'Open' }
@@ -73,7 +74,6 @@ for (const viewport of VIEWPORTS) {
     });
 
     test('add-drone form with the components editor', async ({ page }) => {
-      await signInQuietly(page);
       await page.goto('/drones/new');
       await page.getByRole('button', { name: /^Digital/ }).click();
       await expect(page.locator('app-components-editor')).toBeVisible();
@@ -81,7 +81,6 @@ for (const viewport of VIEWPORTS) {
     });
 
     test('add-drone form with validation errors', async ({ page }) => {
-      await signInQuietly(page);
       await page.goto('/drones/new');
       await page.getByRole('button', { name: 'Save drone' }).click();
       await expect(page.locator('#nickname-error')).toBeVisible();
@@ -89,7 +88,6 @@ for (const viewport of VIEWPORTS) {
     });
 
     test('code scanner dialog', async ({ page }) => {
-      await signInQuietly(page);
       await page.goto('/drones');
       await page.getByRole('button', { name: 'Scan code' }).click();
       const dialog = page.getByRole('dialog', { name: 'Scan drone code' });
@@ -102,7 +100,6 @@ for (const viewport of VIEWPORTS) {
 
 for (const language of ['uk', 'es', 'ca']) {
   test(`drone list in ${language} (contrast and labels do not depend on the language)`, async ({ page, request }) => {
-    await signInQuietly(page);
     await createDroneViaApi(request, 'Digital');
     await page.goto('/drones');
     await page.locator('#language').selectOption(language);
@@ -112,11 +109,7 @@ for (const language of ['uk', 'es', 'ca']) {
 }
 
 test.describe('Keyboard and screen reader support', () => {
-  test.beforeEach(async ({ page }) => {
-    await signInQuietly(page);
-  });
-
-  test('every page has its own title, in the chosen language', async ({ page, request }) => {
+    test('every page has its own title, in the chosen language', async ({ page, request }) => {
     const drone = await createDroneViaApi(request, 'Digital');
 
     await page.goto('/drones');

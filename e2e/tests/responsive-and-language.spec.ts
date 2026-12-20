@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createDroneViaApi, hasHorizontalScroll, signInQuietly } from './support';
+import { createDroneViaApi, hasHorizontalScroll } from './support';
 
 const VIEWPORTS = [
   { name: 'phone', width: 375, height: 812 },
@@ -12,7 +12,6 @@ const VIEWPORTS = [
 test.describe('Responsive layout', () => {
   for (const viewport of VIEWPORTS) {
     test(`list and detail pages fit a ${viewport.name} (${viewport.width}px)`, async ({ page, request }) => {
-      await signInQuietly(page);
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       const drone = await createDroneViaApi(request, 'Digital');
 
@@ -28,7 +27,6 @@ test.describe('Responsive layout', () => {
 
   for (const viewport of VIEWPORTS) {
     test(`the add-drone form and components editor fit a ${viewport.name} (${viewport.width}px)`, async ({ page }) => {
-      await signInQuietly(page);
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
       await page.goto('/drones/new');
@@ -41,7 +39,6 @@ test.describe('Responsive layout', () => {
 
   for (const viewport of VIEWPORTS) {
     test(`the status tiles use the space of a ${viewport.name} (${viewport.width}px)`, async ({ page }) => {
-      await signInQuietly(page);
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
       await page.goto('/drones');
@@ -60,7 +57,6 @@ test.describe('Responsive layout', () => {
 
 test.describe('Language', () => {
   test('switches the whole screen to Spanish', async ({ page, request }) => {
-    await signInQuietly(page);
     const drone = await createDroneViaApi(request, 'Analog');
     await page.goto(`/drones/${drone.id}`);
     await expect(page.getByRole('heading', { name: 'Details', level: 2 })).toBeVisible();
@@ -72,7 +68,6 @@ test.describe('Language', () => {
   });
 
   test('remembers the chosen language after a reload', async ({ page }) => {
-    await signInQuietly(page);
     await page.goto('/drones');
 
     await page.locator('#language').selectOption('uk');

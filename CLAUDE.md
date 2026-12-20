@@ -63,7 +63,9 @@ Copy `.env.example` to `.env` and set the local database password before using D
    Angular never reaches the database and calls the API only through the `/api` route (no hard-coded hosts).
 2. **Only the web service is public.** The API and PostgreSQL are never exposed directly; only ports 80/443 are public.
 3. Secrets never in git (`.env`, `.env.prod`, passwords, tokens, signing keys). Only `*.example` files are committed.
-4. The seeded `DAB_Test` account is for local verification only; never rely on it in a public environment.
+4. There is no built-in account: the first administrator comes from `ADMIN_USERNAME`/`ADMIN_PASSWORD` (`.env` locally,
+   secrets in Coolify). Never commit them or write a password in code, tests or docs. Every API endpoint needs a session
+   unless it says `[AllowAnonymous]` (see [ADR-0005](docs/decisions/0005-authentication-sessions.md)).
 5. **Responsive**: all user-facing work is usable on phone, tablet, laptop and desktop; verify each width.
 6. User-facing text goes through the translation files (English, Ukrainian, Spanish, Catalan), never hard-coded.
 7. Keep nullable-reference and analyzer warnings fixed rather than suppressed without an explanation.

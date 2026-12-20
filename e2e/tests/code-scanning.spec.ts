@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import QRCode from 'qrcode';
 
-import { createDroneViaApi, signInQuietly, uniqueCode } from './support';
+import { createDroneViaApi, uniqueCode } from './support';
 
 /** A QR code image for the given text, as the printed drone labels would have. */
 async function qrImage(text: string): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
@@ -16,10 +16,6 @@ async function openScanner(page: Page) {
   await expect(dialog).toBeVisible();
   return dialog;
 }
-
-test.beforeEach(async ({ page }) => {
-  await signInQuietly(page);
-});
 
 test.describe('Drone code scanning', () => {
   test('opens the drone when its QR code is read from a photo', async ({ page, request }) => {

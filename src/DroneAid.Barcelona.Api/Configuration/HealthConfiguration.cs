@@ -28,15 +28,15 @@ public static class HealthConfiguration
         {
             Predicate = _ => false,
             ResponseWriter = (context, report) => Write(context, report, includeChecks: false)
-        });
+        }).AllowAnonymous(); // monitors and the Docker healthcheck have no account
 
         var ready = new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains(Ready),
             ResponseWriter = (context, report) => Write(context, report, includeChecks: true)
         };
-        endpoints.MapHealthChecks("/health/ready", ready);
-        endpoints.MapHealthChecks("/health", ready); // kept for the Docker healthcheck and older monitors
+        endpoints.MapHealthChecks("/health/ready", ready).AllowAnonymous();
+        endpoints.MapHealthChecks("/health", ready).AllowAnonymous(); // kept for the Docker healthcheck and older monitors
         return endpoints;
     }
 

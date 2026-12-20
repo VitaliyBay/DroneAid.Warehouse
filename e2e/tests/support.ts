@@ -1,26 +1,29 @@
 import { APIRequestContext, expect, Page } from '@playwright/test';
 
-export const TEST_USER = { userName: 'DAB_Test', password: 'qwerty123' };
+/** The first administrator of the stack under test (scripts/run-e2e.ps1 creates it from the same variables). */
+export const ADMIN_USER = {
+  userName: process.env['ADMIN_USERNAME'] ?? 'e2e-admin',
+  password: process.env['ADMIN_PASSWORD'] ?? 'e2e-disposable-admin-password'
+};
+
+/** Where global-setup.ts saves the signed-in browser state. */
+export const STORAGE_STATE = '.auth/admin.json';
+
+/** An empty browser state: the visitor has not signed in. Use with `test.use({ storageState: SIGNED_OUT })`. */
+export const SIGNED_OUT = { cookies: [], origins: [] };
 
 /** A short unique suffix so parallel and repeated runs never collide on drone codes. */
 export function uniqueCode(prefix = 'E2E'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 }
 
-/** Signs in through the real login form. */
+/** Signs in through the real login form (the test must start signed out). */
 export async function login(page: Page): Promise<void> {
   await page.goto('/login');
-  await page.locator('#userName').fill(TEST_USER.userName);
-  await page.locator('#password').fill(TEST_USER.password);
+  await page.locator('#userName').fill(ADMIN_USER.userName);
+  await page.locator('#password').fill(ADMIN_USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/drones$/);
-}
-
-/** Starts a session without the form, for tests that are about something else than signing in. */
-export async function signInQuietly(page: Page): Promise<void> {
-  await page.addInitScript((user) => {
-    sessionStorage.setItem('droneaid.user', JSON.stringify({ userName: user, role: 'Administrator' }));
-  }, TEST_USER.userName);
 }
 
 export interface CreatedDrone {

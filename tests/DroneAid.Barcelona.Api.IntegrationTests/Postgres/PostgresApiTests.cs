@@ -14,6 +14,7 @@ public sealed class PostgresApiTests
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:DroneAidDatabase", database.ConnectionString);
+            builder.UseTestAdministrator();
         });
 
     [PostgresFact]
@@ -21,7 +22,7 @@ public sealed class PostgresApiTests
     {
         await using var database = await TestDatabase.CreateAsync();
         using var factory = CreateFactory(database);
-        using var client = factory.CreateClient();
+        using var client = await factory.CreateSignedInClientAsync();
 
         var health = await client.GetAsync("/health");
         var created = await client.PostAsJsonAsync("/api/drones", new { code = "PG-0001", nickname = "Pg", type = "Digital" }, ApiFactory.Json);
@@ -39,7 +40,7 @@ public sealed class PostgresApiTests
     {
         await using var database = await TestDatabase.CreateAsync();
         using var factory = CreateFactory(database);
-        using var client = factory.CreateClient();
+        using var client = await factory.CreateSignedInClientAsync();
         await client.PostAsJsonAsync("/api/drones", new { code = "PG-0002", nickname = "One", type = "Analog" }, ApiFactory.Json);
 
         var duplicate = await client.PostAsJsonAsync("/api/drones", new { code = "pg-0002", nickname = "Two", type = "Analog" }, ApiFactory.Json);
@@ -49,11 +50,35 @@ public sealed class PostgresApiTests
     }
 
     [PostgresFact]
+    public async Task Wrong_passwords_sent_at_the_same_time_still_lock_the_account()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        using var factory = CreateFactory(database);
+        var bodies = Enumerable.Range(0, 20)
+            .Select(_ => new { userName = TestAuth.AdminUserName, password = "not-the-password" })
+            .ToList();
+
+        // Each attempt reads the row, spends a few hundred milliseconds on the password hash, then writes the count.
+        var results = await Task.WhenAll(bodies.Select(async body =>
+        {
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Add("X-Requested-With", TestAuth.RequestGuardValue);
+            return await client.PostAsJsonAsync("/api/auth/login", body);
+        }));
+
+        Assert.All(results, response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+        using var checkClient = factory.CreateClient();
+        checkClient.DefaultRequestHeaders.Add("X-Requested-With", TestAuth.RequestGuardValue);
+        var right = await checkClient.PostAsJsonAsync("/api/auth/login", new { userName = TestAuth.AdminUserName, password = TestAuth.AdminPassword });
+        Assert.Equal(HttpStatusCode.Unauthorized, right.StatusCode); // locked, even for the right password
+    }
+
+    [PostgresFact]
     public async Task Readiness_fails_with_503_when_the_database_is_gone_but_liveness_stays_up()
     {
         var database = await TestDatabase.CreateAsync();
         using var factory = CreateFactory(database);
-        using var client = factory.CreateClient();
+        using var client = factory.CreateClient(); // a monitor has no account
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready")).StatusCode);
 
         await database.DisposeAsync();

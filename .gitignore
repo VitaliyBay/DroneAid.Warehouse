@@ -68,3 +68,4 @@ e2e/playwright-report/
 
 # JetBrains IDE settings
 .idea/
+.auth/

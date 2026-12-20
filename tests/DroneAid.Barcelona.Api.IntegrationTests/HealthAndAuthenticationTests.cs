@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 
 namespace DroneAid.Barcelona.Api.IntegrationTests;
 
@@ -43,15 +44,17 @@ public sealed class HealthAndAuthenticationTests
     }
 
     [Fact]
-    public async Task Login_succeeds_for_the_seeded_user_ignoring_case_and_padding()
+    public async Task Login_succeeds_for_the_configured_administrator_ignoring_case_and_padding()
     {
         using var factory = new ApiFactory();
 
-        var response = await factory.PostAsync("/api/auth/login", new { userName = " dab_test ", password = "qwerty123" });
+        var response = await factory.CreateAnonymousClient().PostAsJsonAsync(
+            "/api/auth/login",
+            new { userName = $" {TestAuth.AdminUserName.ToUpperInvariant()} ", password = TestAuth.AdminPassword });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.ReadJsonAsync();
-        Assert.Equal("DAB_Test", body.GetProperty("userName").GetString());
+        Assert.Equal(TestAuth.AdminUserName, body.GetProperty("userName").GetString());
         Assert.Equal("Administrator", body.GetProperty("role").GetString());
     }
 
@@ -60,7 +63,7 @@ public sealed class HealthAndAuthenticationTests
     {
         using var factory = new ApiFactory();
 
-        var response = await factory.PostAsync("/api/auth/login", new { userName = "DAB_Test", password = "wrong" });
+        var response = await factory.PostAsync("/api/auth/login", new { userName = TestAuth.AdminUserName, password = "wrong" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("auth.invalid", (await response.ReadJsonAsync()).GetProperty("code").GetString());
@@ -71,7 +74,7 @@ public sealed class HealthAndAuthenticationTests
     {
         using var factory = new ApiFactory();
 
-        var response = await factory.PostAsync("/api/auth/login", new { userName = "nobody", password = "qwerty123" });
+        var response = await factory.PostAsync("/api/auth/login", new { userName = "nobody", password = TestAuth.AdminPassword });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -81,7 +84,7 @@ public sealed class HealthAndAuthenticationTests
     {
         using var factory = new ApiFactory();
 
-        var response = await factory.PostAsync("/api/auth/login", new { userName = "DAB_Test" });
+        var response = await factory.PostAsync("/api/auth/login", new { userName = TestAuth.AdminUserName });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

@@ -16,3 +16,4 @@ Never edit an accepted ADR's decision; supersede it with a new one.
 | [0002](0002-default-components.md) | Default component lists: servo yes, GPS no, battery stays | Accepted |
 | [0003](0003-drone-code-and-statuses.md) | Drone code is editable; statuses follow the order-to-delivery workflow | Accepted |
 | [0004](0004-versioned-ef-migrations.md) | Versioned EF Core migrations replace EnsureCreated | Accepted |
+| [0005](0005-authentication-sessions.md) | Sign-in: server-side sessions in an HttpOnly cookie | Accepted |

@@ -4,8 +4,8 @@ POST {{DroneAidBarcelonaApi_HostAddress}}/api/auth/login
 Content-Type: application/json
 
 {
-  "userName": "DAB_Test",
-  "password": "qwerty123"
+  "userName": "your-admin-user-name",
+  "password": "your-admin-password"
 }
 
 ###

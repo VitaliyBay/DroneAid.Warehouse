@@ -1,75 +1,136 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 
+import { apiInterceptor } from './api.interceptor';
 import { AuthService, authGuard } from './auth.service';
-
-const KEY = 'droneaid.user';
 
 describe('AuthService', () => {
   function create(): { auth: AuthService; http: HttpTestingController } {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([apiInterceptor])), provideHttpClientTesting(), provideRouter([])]
+    });
     return { auth: TestBed.inject(AuthService), http: TestBed.inject(HttpTestingController) };
   }
-
-  beforeEach(() => sessionStorage.clear());
-  afterEach(() => sessionStorage.clear());
 
   it('starts signed out', () => {
     expect(create().auth.user()).toBeNull();
   });
 
-  it('keeps the signed-in user for the browser session', () => {
+  it('keeps nothing about the session in the browser storage', () => {
     const { auth, http } = create();
-    auth.login('DAB_Test', 'secret').subscribe();
+    auth.login('mentor', 'secret').subscribe();
+    http.expectOne('/api/auth/login').flush({ userName: 'mentor', role: 'Administrator' });
+
+    expect(auth.user()?.userName).toBe('mentor');
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.getItem('droneaid.user')).toBeNull();
+  });
+
+  it('signs in with the credentials and the request header the API requires', () => {
+    const { auth, http } = create();
+    auth.login('mentor', 'secret').subscribe();
+
     const request = http.expectOne('/api/auth/login');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ userName: 'DAB_Test', password: 'secret' });
-    request.flush({ userName: 'DAB_Test', role: 'Administrator' });
-
-    expect(auth.user()?.userName).toBe('DAB_Test');
-    expect(JSON.parse(sessionStorage.getItem(KEY)!).role).toBe('Administrator');
+    expect(request.request.body).toEqual({ userName: 'mentor', password: 'secret' });
+    expect(request.request.headers.get('X-Requested-With')).toBe('DroneAid');
+    request.flush({ userName: 'mentor', role: 'Administrator' });
     http.verify();
   });
 
-  it('does not store a user when the sign-in fails', () => {
+  it('does not store a user when the sign-in fails, and does not redirect', () => {
     const { auth, http } = create();
-    auth.login('DAB_Test', 'wrong').subscribe({ error: () => undefined });
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl');
+    auth.login('mentor', 'wrong').subscribe({ error: () => undefined });
     http.expectOne('/api/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
 
     expect(auth.user()).toBeNull();
-    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('forgets the user on sign-out', () => {
+  it('picks up a session that is still valid when the app starts', async () => {
     const { auth, http } = create();
-    auth.login('DAB_Test', 'secret').subscribe();
-    http.expectOne('/api/auth/login').flush({ userName: 'DAB_Test', role: 'Administrator' });
+    const restoring = auth.restore();
+    http.expectOne('/api/auth/me').flush({ userName: 'mentor', role: 'Administrator' });
+    await restoring;
 
-    auth.logout();
+    expect(auth.user()?.userName).toBe('mentor');
+  });
+
+  it('starts signed out when there is no valid session', async () => {
+    const { auth, http } = create();
+    const restoring = auth.restore();
+    http.expectOne('/api/auth/me').flush({ code: 'auth.required' }, { status: 401, statusText: 'Unauthorized' });
+    await restoring;
 
     expect(auth.user()).toBeNull();
-    expect(sessionStorage.getItem(KEY)).toBeNull();
   });
 
-  it('restores the user after a reload', () => {
-    sessionStorage.setItem(KEY, JSON.stringify({ userName: 'DAB_Test', role: 'Administrator' }));
-    expect(create().auth.user()?.userName).toBe('DAB_Test');
+  it('ends the session on the server when signing out', () => {
+    const { auth, http } = create();
+    auth.user.set({ userName: 'mentor', role: 'Administrator' });
+
+    auth.logout().subscribe();
+    const request = http.expectOne('/api/auth/logout');
+    expect(request.request.method).toBe('POST');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(auth.user()).toBeNull();
   });
 
-  it('ignores a damaged stored user', () => {
-    sessionStorage.setItem(KEY, '{not json');
-    expect(create().auth.user()).toBeNull();
+  it('forgets the user on sign-out even if the server cannot be reached', () => {
+    const { auth, http } = create();
+    auth.user.set({ userName: 'mentor', role: 'Administrator' });
+
+    auth.logout().subscribe();
+    http.expectOne('/api/auth/logout').error(new ProgressEvent('error'));
+
+    expect(auth.user()).toBeNull();
+  });
+});
+
+describe('apiInterceptor', () => {
+  function create() {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([apiInterceptor])), provideHttpClientTesting(), provideRouter([])]
+    });
+    return {
+      auth: TestBed.inject(AuthService),
+      router: TestBed.inject(Router),
+      http: TestBed.inject(HttpTestingController),
+      client: TestBed.inject(HttpClient)
+    };
+  }
+
+  it('sends the user to the sign-in page when a call says the session ended', () => {
+    const { auth, router, http, client } = create();
+    const navigate = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    auth.user.set({ userName: 'mentor', role: 'Administrator' });
+
+    client.get('/api/drones').subscribe({ error: () => undefined });
+    http.expectOne('/api/drones').flush({ code: 'auth.required' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(auth.user()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('adds the request header to API calls only', () => {
+    const { http, client } = create();
+
+    client.get('/api/drones').subscribe();
+    client.get('/brand/logo.png').subscribe();
+
+    expect(http.expectOne('/api/drones').request.headers.get('X-Requested-With')).toBe('DroneAid');
+    expect(http.expectOne('/brand/logo.png').request.headers.has('X-Requested-With')).toBeFalse();
   });
 });
 
 describe('authGuard', () => {
   beforeEach(() => {
-    sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
   });
-  afterEach(() => sessionStorage.clear());
 
   const run = () => TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
 
@@ -79,7 +140,7 @@ describe('authGuard', () => {
   });
 
   it('lets a signed-in user through', () => {
-    TestBed.inject(AuthService).user.set({ userName: 'DAB_Test', role: 'Administrator' });
+    TestBed.inject(AuthService).user.set({ userName: 'mentor', role: 'Administrator' });
     expect(run()).toBeTrue();
   });
 });

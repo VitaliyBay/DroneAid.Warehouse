@@ -1,16 +1,20 @@
+using System.Security.Claims;
 using DroneAid.Barcelona.Api.Contracts;
 using DroneAid.Barcelona.Api.Contracts.Authentication;
-using DroneAid.Barcelona.Api.Data;
 using DroneAid.Barcelona.Api.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DroneAid.Barcelona.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthenticationController(DroneAidDbContext database, ILogger<AuthenticationController> logger) : ControllerBase
+public sealed class AuthenticationController(SignInService signIn, SessionService sessions) : ControllerBase
 {
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthenticationConfiguration.LoginRateLimit)]
     [HttpPost("login")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -18,19 +22,43 @@ public sealed class AuthenticationController(DroneAidDbContext database, ILogger
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        var normalizedUserName = request.UserName.Trim().ToUpperInvariant();
-        var user = await database.Users.SingleOrDefaultAsync(
-            item => item.NormalizedUserName == normalizedUserName,
-            cancellationToken);
-
-        if (user is null || !PasswordHasher.Verify(request.Password, user.PasswordHash, user.PasswordSalt))
+        // A browser that signs in again does not keep its old session behind.
+        if (Request.Cookies.TryGetValue(SessionService.CookieName, out var oldToken) && !string.IsNullOrEmpty(oldToken))
         {
-            // Neither the typed user name nor the password is logged: people mistype one into the other.
-            logger.LogWarning("A sign-in attempt failed");
+            await sessions.RevokeAsync(oldToken, cancellationToken);
+        }
+
+        // Neither the typed user name nor the password is logged: people mistype one into the other.
+        var result = await signIn.SignInAsync(request.UserName, request.Password, cancellationToken);
+        if (!result.Succeeded)
+        {
             return Unauthorized(new ApiError("auth.invalid", "The username or password is incorrect.").ToBody());
         }
 
-        logger.LogInformation("User {UserId} signed in", user.Id);
-        return Ok(new LoginResponse(user.UserName, user.Role));
+        sessions.WriteCookie(Response, result.Token!);
+        return Ok(new LoginResponse(result.User!.UserName, result.User.Role));
+    }
+
+    /// <summary>Who is signed in (the web app asks this when it starts, since it cannot read the cookie).</summary>
+    [HttpGet("me")]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public ActionResult<LoginResponse> Me() =>
+        Ok(new LoginResponse(User.Identity!.Name!, User.FindFirstValue(ClaimTypes.Role)!));
+
+    /// <summary>Ends the session on the server, so the cookie is useless even if someone kept a copy.</summary>
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
+    {
+        if (Request.Cookies.TryGetValue(SessionService.CookieName, out var token) && !string.IsNullOrEmpty(token)
+            && await sessions.RevokeAsync(token, cancellationToken) is { } userId)
+        {
+            await signIn.RecordLogoutAsync(userId, cancellationToken);
+        }
+
+        sessions.ClearCookie(Response);
+        return NoContent();
     }
 }

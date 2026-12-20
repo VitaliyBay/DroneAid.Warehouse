@@ -1,7 +1,8 @@
 # Feature: Identification and Access
 
-> **Post-MVP.** The MVP is the [drone registry](drone-registry-mvp.md); this
-> document describes later direction and is not part of the first release.
+> **Status:** authentication and sessions are implemented
+> ([ADR-0005](../decisions/0005-authentication-sessions.md)). The four first roles and the donor links are decided and
+> described below; they are built in the following changes (#10, #18).
 
 ## Goal
 
@@ -10,7 +11,10 @@ person with an appropriate role. The feature protects sensitive donor,
 recipient, and shipment information while allowing community volunteers to do
 their assigned work.
 
-## Users and access levels
+## Original role ideas
+
+These were the first ideas. The roles that are being built first are in "Roles and permissions" below; the rest
+are decided when their features exist.
 
 | Role | Primary access |
 | --- | --- |
@@ -19,7 +23,7 @@ their assigned work.
 | Builder | View assigned builds, components, and assembly guidance; record build progress. |
 | Mentor / quality controller | View relevant builds; create and resolve assembly or quality findings. |
 | Flight-test staff | View approved drones; submit and review flight-test results. |
-| Donor | Deferred to the next version; no donor-facing access exists in the MVP. |
+| Donor | Superseded: donors get a link and a passcode for one drone, not an account (see "Donor links"). |
 
 A person may hold more than one operational role. Permissions must be granted
 by role, not by a user's job title alone. The application should deny access by
@@ -52,27 +56,70 @@ default when no permission has been assigned.
 - Present clear messages for unauthorized access without exposing protected
   information.
 
-## Initial local implementation
+## Authentication (implemented, [ADR-0005](../decisions/0005-authentication-sessions.md))
 
-The API provides `POST /api/auth/login`, which validates the supplied username
-and password against the PostgreSQL `users` table. On a new local database, it
-creates the development-only administrator account `DAB_Test`; the requested
-test password is stored only as a salted PBKDF2 hash. This seed account exists
-solely to verify the initial end-to-end login flow and must be replaced or
-removed before any public deployment.
+- `POST /api/auth/login` checks the user name and password (PBKDF2) and starts a server-side session; the browser
+  receives a random token in the HttpOnly, SameSite=Strict cookie `da_session` (Secure outside Development). Only the
+  token's hash is stored (`user_sessions`).
+- `GET /api/auth/me` tells the web app who is signed in (it cannot read the cookie); `POST /api/auth/logout` ends the
+  session on the server.
+- **Every other endpoint requires a session** (deny by default). Unsigned calls get `401 auth.required`; state-changing
+  calls without the `X-Requested-With` header get `400` (CSRF defence).
+- A session ends after 8 hours without use, or 7 days after sign-in, or at once when the account is deactivated or the
+  user signs out. A request that finds the session ended sends the web app back to the sign-in page.
+- At most 30 sign-in requests a minute are accepted in total (`429 auth.rateLimited`); every attempt costs a password hash.
+- 5 wrong passwords lock the account for 15 minutes (also when they arrive in parallel). Every failure answers `401 auth.invalid`, so it does not reveal
+  whether a name exists, is locked or is deactivated.
+- Sign-ins, failures, lockouts and sign-outs are recorded in `auth_audit_events` (account id and time; never the typed
+  name or the password).
+- **First administrator:** created from `Admin__UserName` / `Admin__Password` (environment) on the first start when no
+  account with that name exists. There is no built-in account; the old `DAB_Test` account is deactivated if found.
 
-The responsive Angular login page calls this endpoint through `/api`, allowing
-the same-origin Docker deployment and the local development proxy to use the
-same request. The first response identifies the authenticated user and role.
-Persistent sessions, access tokens, password reset, and production
-identity-provider integration remain to be implemented before this can protect
-operational features.
+Not built yet: password change/reset, MFA for administrators (required before public use), per-IP throttling and a
+lockout that cannot keep the only administrator out ([#82](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/82)),
+cleanup of old sessions and audit events (retention: [#25](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/25)).
 
-## Decisions to make
+## Roles and permissions (decided, built in the next change)
 
-Before implementation, decide the approved sign-in method (for example,
-email/password, passwordless email link, or a community identity provider),
-whether the deferred donor access uses accounts or secure progress links,
-required multi-factor authentication for administrators, password-reset
-ownership, and account-retention rules. These decisions should be documented
-here once agreed.
+Permissions are small and explicit (for example `drones.view`, `drones.edit`, `stock.view`, `stock.manage`,
+`donor-links.manage`, `users.manage`); a **role is a set of permissions**; access is denied unless a permission grants
+it. The first four roles:
+
+| Role | Can do |
+|---|---|
+| **Super administrator** | Everything, including creating accounts, deactivating them, changing roles and giving or taking away single permissions per account, and resetting passwords. |
+| **Mentor** | See all drones; add and edit drones; create, renew, revoke and re-password donor links; see the warehouse (stock, requests, build capacity) without changing it. |
+| **Mentor (view only)** | See all drones and the warehouse; change nothing. |
+| **Donor** | No account. Opens a link to **one** drone, enters the passcode, and sees only that drone (code, nickname, type, status, components, test videos). Cannot see the list of drones, the warehouse, or internal issues and notes. |
+
+- A role can be adjusted for one account by the super administrator (extra permissions granted or removed); the
+  account's effective permissions are shown on the accounts screen.
+- New accounts: the super administrator creates the account and the system shows a one-time temporary password (once);
+  the person must change it at the first sign-in.
+- Changes to accounts, roles and permissions are written to the audit trail.
+
+## Donor links (decided, built after the roles)
+
+- A mentor (or the super administrator) creates a link for one drone and sets a **passcode** (stored hashed, never
+  shown again; it can be changed at any time, and the mentor tells the donor the passcode).
+- The link contains a long random token (only its hash is stored). The default validity is **30 days**; it can be
+  renewed from the account of a user who may manage donor links, and a link can be revoked.
+- The donor opens the link, enters the passcode and gets a short session (about 2 hours) that is valid for that one
+  drone only. 5 wrong passcodes block the link for 15 minutes. A wrong passcode, an expired link and a revoked link all
+  look the same to the visitor.
+- The donor page is a separate, narrower view served from its own API route; it never exposes internal issues, notes
+  or other drones.
+
+## Requirements
+
+- Require authentication for all non-public pages and API endpoints.
+- Use unique accounts; do not share community logins.
+- Allow the super administrator to create, deactivate and re-role accounts.
+- Protect personal and delivery data with least-privilege access.
+- Record sign-in related events and changes to roles or account status in an audit trail.
+- Present clear messages for unauthorized access without exposing protected information.
+
+## Later roles
+
+The roles in the original table (warehouse coordinator, builder, quality controller, flight-test staff)
+are still ideas; what each of them may do is decided when the matching features are built.

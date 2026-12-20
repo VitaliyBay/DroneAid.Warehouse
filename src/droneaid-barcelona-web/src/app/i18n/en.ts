@@ -187,6 +187,7 @@ export const en = {
   'editor.empty': 'No components yet.',
 
   'error.auth.invalid': 'The username or password is incorrect.',
+  'error.auth.rateLimited': 'Too many sign-in attempts. Wait a minute and try again.',
   'error.server.error': 'Something went wrong on the server. Try again later.',
   'error.request.invalid': 'The request is not valid. Check the entered data.',
   'error.request.conflict': 'This conflicts with data that already exists. Reload and try again.',

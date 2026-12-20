@@ -24,6 +24,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DroneAidDatabase: Host=db;Port=5432;Database=droneaid;Username=droneaid;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting Docker Compose.}
+      # The first administrator, created on the first start when it does not exist yet (at least 12 characters).
+      Admin__UserName: ${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env (see .env.example).}
+      Admin__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env (see .env.example).}
     expose:
       - "8080"
     restart: unless-stopped

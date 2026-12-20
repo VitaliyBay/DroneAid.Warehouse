@@ -1,10 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 
-import { createDroneViaApi, signInQuietly } from './support';
-
-test.beforeEach(async ({ page }) => {
-  await signInQuietly(page);
-});
+import { createDroneViaApi } from './support';
 
 /** A six-digit number that is unlikely to collide with drones from earlier runs. */
 function uniqueNumber(): string {

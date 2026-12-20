@@ -21,9 +21,9 @@ Decision: [ADR-0001](decisions/0001-hosting-contabo-coolify.md). Production is t
 
 ## Before going public
 
-- **The API has no access control** and the seeded `DAB_Test` administrator has a known password (see
-  `DatabaseInitializer.cs`). Gate the site (Coolify basic auth on the resource, or Cloudflare Access) until real
-  authentication exists. See [free deployment options](architecture/free-deployment-options.md).
+- Every API call now needs a session ([ADR-0005](decisions/0005-authentication-sessions.md)), but roles, the donor
+  links and administrator MFA are not built yet. Keep the site gated (Coolify basic auth on the resource, or
+  Cloudflare Access) until they are. See [free deployment options](architecture/free-deployment-options.md).
 
 ## Variables
 
@@ -33,6 +33,7 @@ See [.env.prod.example](../.env.prod.example).
 |---|---|
 | `POSTGRES_PASSWORD` | Required. Long random value. Set it before the first deploy: it is stored in the volume on first start. |
 | `POSTGRES_USER`, `POSTGRES_DB` | Optional, default `droneaid`. |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Required. The first administrator (password at least 12 characters, long and random). Created on the first start when no account with that name exists; changing the password here later does **not** change the account. Mark the password as a secret in Coolify. |
 
 Later secrets (identity provider, evidence storage) are added the same way, as environment variables, never in git.
 
@@ -149,3 +150,23 @@ docker exec <db-container> pg_dump -U droneaid -Fc droneaid > droneaid-$(date +%
 
 Restore with `pg_restore -U droneaid -d droneaid --clean --if-exists`. Losing the server or its volume without a backup
 loses all data. A backup that has never been restored does not count.
+
+## Deploying the sign-in change (ADR-0005)
+
+For whoever deploys the first version with real authentication (an agent or a person). Existing data is not touched:
+a migration only **adds** two tables and three columns to `users` (all existing accounts stay active). Follow the steps
+in order; stop at any "STOP" line.
+
+1. **Before:** back up the database (`docker exec <db-container> pg_dump -U droneaid droneaid > backup.sql`).
+2. **Set two secrets in Coolify first** on the stack: `ADMIN_USERNAME` (not `DAB_Test`) and `ADMIN_PASSWORD` (at least
+   12 characters). Without them the API container does not start (compose refuses). Do not put them in git or in chat.
+3. **Deploy.** On start the API applies the migration, creates the administrator, and **deactivates `DAB_Test`**.
+4. **After (all must be true):**
+   - `https://<domain>/api/drones` without signing in answers `401` with `{"code":"auth.required"...}`.
+   - Signing in with the new administrator works and the registry shows the existing drones (the count is unchanged).
+   - Signing in as `DAB_Test` with the old password fails.
+   - API log (JSON lines) has the line "The configured administrator account was created" once and no errors.
+5. **STOP** if the API restarts in a loop: read its log. "Admin:Password must be at least 12 characters" or "Admin:UserName
+   cannot be the retired development account name" means the secrets need fixing (nothing else is wrong).
+6. **Rollback:** redeploy the previous commit. The extra tables and columns are ignored by the old version, but it
+   does not know about deactivation: `DAB_Test` with its known password works again. Keep the site gated while rolled back.

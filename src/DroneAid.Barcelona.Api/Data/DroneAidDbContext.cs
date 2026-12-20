@@ -8,6 +8,10 @@ public sealed class DroneAidDbContext(DbContextOptions<DroneAidDbContext> option
 {
     public DbSet<AppUser> Users => Set<AppUser>();
 
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+
+    public DbSet<AuthAuditEvent> AuthAuditEvents => Set<AuthAuditEvent>();
+
     public DbSet<ComponentType> ComponentTypes => Set<ComponentType>();
 
     public DbSet<ComponentStock> ComponentStock => Set<ComponentStock>();
@@ -37,6 +41,23 @@ public sealed class DroneAidDbContext(DbContextOptions<DroneAidDbContext> option
         user.Property(item => item.PasswordHash).HasMaxLength(256).IsRequired();
         user.Property(item => item.PasswordSalt).HasMaxLength(256).IsRequired();
         user.Property(item => item.Role).HasMaxLength(100).IsRequired();
+        // The SQL default is for rows that existed before the column; EF always sends the value itself.
+        user.Property(item => item.IsActive).HasDefaultValueSql("true").ValueGeneratedNever();
+        user.Property(item => item.ConcurrencyStamp).IsConcurrencyToken();
+
+        var session = modelBuilder.Entity<UserSession>();
+        session.ToTable("user_sessions");
+        session.HasKey(item => item.Id);
+        session.Property(item => item.TokenHash).HasMaxLength(64).IsRequired();
+        session.HasIndex(item => item.TokenHash).IsUnique();
+        session.HasIndex(item => item.UserId);
+        session.HasOne(item => item.User).WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        var authEvent = modelBuilder.Entity<AuthAuditEvent>();
+        authEvent.ToTable("auth_audit_events");
+        authEvent.HasKey(item => item.Id);
+        authEvent.Property(item => item.Type).HasMaxLength(50).IsRequired();
+        authEvent.HasIndex(item => item.AtUtc);
 
         var componentType = modelBuilder.Entity<ComponentType>();
         componentType.ToTable("component_types");

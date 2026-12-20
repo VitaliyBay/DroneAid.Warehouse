@@ -7,6 +7,7 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './global-setup.ts',
   timeout: 30_000,
   expect: { timeout: 7_000 },
   fullyParallel: true,
@@ -15,6 +16,9 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:4210',
+    // Every test starts signed in as the administrator (see global-setup.ts) and sends the header the API requires.
+    storageState: '.auth/admin.json',
+    extraHTTPHeaders: { 'X-Requested-With': 'DroneAid' },
     // Use the Chrome already installed on the machine; no browser download needed.
     channel: process.env['E2E_BROWSER_CHANNEL'] ?? 'chrome',
     // A built-in fake camera lets the scanner start without real hardware or a permission prompt.

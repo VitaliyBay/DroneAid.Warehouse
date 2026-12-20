@@ -14,8 +14,9 @@ merging a change; each is fast enough to run often.
 
 - `ApiFactory` starts the real application with `WebApplicationFactory<Program>`
   and replaces PostgreSQL with an isolated in-memory database, so no Docker is
-  needed and every test starts from the same seeded state (user `DAB_Test`,
-  component catalogue).
+  needed and every test starts from the same seeded state (the test administrator,
+  component catalogue). Clients are signed in as that administrator through a real session
+  (`TestAuth`); `CreateAnonymousClient()` is the visitor who has not signed in.
 - Tests call endpoints over HTTP and assert status codes, stable error `code`
   values (the web app translates these), and response shapes. They cover health,
   login, every `api/drones` endpoint, and the `api/inventory` endpoints.
