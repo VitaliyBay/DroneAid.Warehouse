@@ -115,8 +115,17 @@
 .summary {
   display: grid;
   gap: var(--da-space-3);
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: var(--da-space-5);
+
+  // Seven statuses: 2 + 2 + 2 + 1 is unavoidable on a phone, but tablet gets 4 + 3 and laptop up one row.
+  @media (min-width: 40rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @media (min-width: 64rem) {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
 }
 
 .stat {
@@ -501,6 +510,11 @@
 .form-card {
   margin-inline: auto;
   max-width: 44rem;
+
+  // Wider on laptop and desktop so component model names are not cut off in the selects.
+  @media (min-width: 64rem) {
+    max-width: 56rem;
+  }
 }
 
 .form-title {

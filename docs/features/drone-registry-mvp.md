@@ -193,7 +193,11 @@ Layouts are verified at each of those sizes.
   videos, then the components and issues (side by side from tablet width, one
   column on phones), and each can be edited and saved. There is no drone diagram.
 - Video links open the cloud-storage page in a new tab.
-- All of the above work on phone, tablet, laptop, and desktop widths.
+- All of the above work on phone, tablet, laptop, and desktop widths. The seven
+  status tiles are two per row on phones, four on tablets and one row of seven
+  from laptop width; the add-drone form is wider from laptop width so component
+  model names fit. Verified by hand and by Playwright at 375, 768, 1366 and
+  1920 px (#5).
 
 ## Decisions to make
 
