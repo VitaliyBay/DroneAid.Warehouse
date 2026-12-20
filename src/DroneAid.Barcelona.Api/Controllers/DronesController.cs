@@ -38,8 +38,10 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         {
             var upper = term.ToUpperInvariant();
             var lower = term.ToLowerInvariant();
+#pragma warning disable CA1304, CA1311, CA1862 // Translated to SQL by EF Core (lower(...) LIKE ...), so the .NET culture does not apply.
             query = query.Where(drone =>
                 drone.NormalizedCode.Contains(upper) || drone.Nickname.ToLower().Contains(lower));
+#pragma warning restore CA1304, CA1311, CA1862
         }
 
         var drones = await query
@@ -430,7 +432,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
             cancellationToken);
     }
 
-    private static IReadOnlyList<ComponentInput> DefaultComponentsFor(DroneType type)
+    private static List<ComponentInput> DefaultComponentsFor(DroneType type)
     {
         var configuration = DroneBuildConfigurations.Find(type.ToString())!;
         return configuration.Requirements

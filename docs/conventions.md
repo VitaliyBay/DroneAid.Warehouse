@@ -17,7 +17,9 @@ what tools can't.
 
 - Four-space indentation, braces on their own lines, PascalCase for types, public members and methods, camelCase for
   locals and parameters. Domain-specific names (`WarehouseInventoryService`), no abbreviations.
-- Nullable reference types and analyzer warnings are fixed, not suppressed without a comment explaining why.
+- Nullable reference types and analyzer warnings are fixed, not suppressed without a comment explaining why. CI fails on
+  any warning; rules switched off for the whole project (and why) are listed in `.editorconfig`. Angular code is linted
+  with ESLint (`npm run lint`); the one rule switched off (OnPush, [#77](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/77)) is noted in `eslint.config.js`.
 - Feature code in focused folders/namespaces (`Inventory/`, `Dispatch/`, `Infrastructure/`), not a catch-all `Helpers/`.
 - The API owns every business rule, validation and database access. Angular never talks to the database.
 - Errors return a stable error `code` (the web app translates it); tests assert the code, not the English message.

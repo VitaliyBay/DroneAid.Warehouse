@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- Static analysis for every project (docs/conventions.md): the "Recommended" rule set, plus code-style rules
+       during the build. In CI (the CI variable is set by GitHub Actions) any warning fails the build. -->
+  <PropertyGroup>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

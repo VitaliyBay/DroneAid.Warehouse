@@ -25,7 +25,7 @@ public sealed class ApiExceptionHandlerTests
         context.Response.Body.Position = 0;
         var body = context.Response.Body.Length == 0
             ? default
-            : await JsonSerializer.DeserializeAsync<JsonElement>(context.Response.Body);
+            : await JsonSerializer.DeserializeAsync<JsonElement>(context.Response.Body, cancellationToken: CancellationToken.None);
         return (context, body);
     }
 

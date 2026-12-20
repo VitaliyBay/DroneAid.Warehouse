@@ -15,7 +15,7 @@ public sealed class CultureIndependenceTests
     public void Every_decimal_range_in_the_request_contracts_is_parsed_in_the_invariant_culture()
     {
         var ranges = typeof(CreateComponentTypeRequest).Assembly.GetTypes()
-            .Where(type => type.Namespace?.StartsWith("DroneAid.Barcelona.Api.Contracts") == true)
+            .Where(type => type.Namespace?.StartsWith("DroneAid.Barcelona.Api.Contracts", StringComparison.Ordinal) == true)
             .SelectMany(type => type.GetProperties())
             .SelectMany(property => property.GetCustomAttributes<RangeAttribute>().Select(range => (property, range)))
             .Where(item => item.range.OperandType == typeof(decimal))

@@ -38,8 +38,13 @@ jobs:
         run: dotnet restore DroneAid.Barcelona.sln
       - name: Format check
         run: dotnet format DroneAid.Barcelona.sln --verify-no-changes --no-restore
-      - name: Build
+      # GitHub sets CI=true, which turns every compiler and analyzer warning into an error (Directory.Build.props).
+      - name: Build (static analysis)
         run: dotnet build DroneAid.Barcelona.sln --no-restore --configuration Release
+      - name: Check NuGet packages for known vulnerabilities
+        run: |
+          dotnet list DroneAid.Barcelona.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then exit 1; fi
       - name: Test (unit and integration)
         run: dotnet test DroneAid.Barcelona.sln --no-build --configuration Release
         env:
@@ -59,6 +64,10 @@ jobs:
           cache: npm
           cache-dependency-path: src/droneaid-barcelona-web/package-lock.json
       - run: npm ci
+      - name: Lint (static analysis)
+        run: npm run lint
+      - name: Check npm packages for known vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
       - name: Unit tests
         run: npm test -- --watch=false --browsers=ChromeHeadless
       - name: Build
@@ -73,3 +82,34 @@ jobs:
         run: docker compose -f docker-compose.prod.yml build
         env:
           POSTGRES_PASSWORD: ci-only-not-a-secret
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Type-check the tests
+        working-directory: e2e
+        run: |
+          npm ci
+          npx tsc --noEmit
+      # Builds the disposable Docker stack (web, API, PostgreSQL), runs the Playwright tests in the Chrome
+      # that GitHub's Ubuntu image already has, then removes the stack.
+      - name: Run the browser tests
+        shell: pwsh
+        run: ./scripts/run-e2e.ps1
+      - name: Keep the report when the tests fail
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7

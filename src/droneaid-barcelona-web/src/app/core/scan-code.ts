@@ -12,7 +12,7 @@ export function extractDroneCode(raw: string | null | undefined): string | null 
     return null;
   }
 
-  let candidate = text;
+  let candidate: string;
   if (/^https?:\/\//i.test(text)) {
     try {
       const url = new URL(text);
