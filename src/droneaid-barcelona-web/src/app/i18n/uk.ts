@@ -5,6 +5,12 @@ export const uk: Messages = {
 
   'app.home': 'DroneAid Barcelona – головна',
   'app.signOut': 'Вийти',
+  'app.skip': 'Перейти до основного вмісту',
+  'title.login': 'Вхід',
+  'title.list': 'Наші дрони',
+  'title.new': 'Додати дрон',
+  'title.detail': 'Дрон',
+  'title.edit': 'Редагувати дрон',
 
   'common.cancel': 'Скасувати',
   'common.edit': 'Змінити',

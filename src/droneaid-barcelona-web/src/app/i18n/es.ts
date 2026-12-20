@@ -5,6 +5,12 @@ export const es: Messages = {
 
   'app.home': 'DroneAid Barcelona – inicio',
   'app.signOut': 'Cerrar sesión',
+  'app.skip': 'Saltar al contenido principal',
+  'title.login': 'Iniciar sesión',
+  'title.list': 'Nuestros drones',
+  'title.new': 'Añadir un dron',
+  'title.detail': 'Dron',
+  'title.edit': 'Editar dron',
 
   'common.cancel': 'Cancelar',
   'common.edit': 'Editar',

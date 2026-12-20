@@ -71,9 +71,9 @@ const COLLAPSED_COMPONENTS = 7;
               <form class="inline-form" [formGroup]="videoForm" (ngSubmit)="saveVideo(d)" novalidate>
                 <div class="da-field">
                   <label for="video-url">{{ i18n.t('detail.videoUrl') }}</label>
-                  <input id="video-url" class="da-input" type="url" formControlName="url" placeholder="https://" [attr.aria-invalid]="videoForm.controls.url.invalid && videoForm.controls.url.touched" />
+                  <input id="video-url" class="da-input" type="url" formControlName="url" placeholder="https://" [attr.aria-invalid]="videoForm.controls.url.invalid && videoForm.controls.url.touched" [attr.aria-describedby]="videoForm.controls.url.invalid && videoForm.controls.url.touched ? 'video-url-error' : null" />
                   @if (videoForm.controls.url.invalid && videoForm.controls.url.touched) {
-                    <span class="da-error">{{ i18n.t('detail.videoUrlError') }}</span>
+                    <span id="video-url-error" class="da-error">{{ i18n.t('detail.videoUrlError') }}</span>
                   }
                 </div>
                 <div class="da-field">
@@ -166,9 +166,9 @@ const COLLAPSED_COMPONENTS = 7;
               <form class="inline-form" [formGroup]="issueForm" (ngSubmit)="saveIssue(d)" novalidate>
                 <div class="da-field">
                   <label for="issue-title">{{ i18n.t('detail.issueTitle') }}</label>
-                  <input id="issue-title" class="da-input" formControlName="title" [placeholder]="i18n.t('detail.issueTitlePlaceholder')" [attr.aria-invalid]="issueForm.controls.title.invalid && issueForm.controls.title.touched" />
+                  <input id="issue-title" class="da-input" formControlName="title" [placeholder]="i18n.t('detail.issueTitlePlaceholder')" [attr.aria-invalid]="issueForm.controls.title.invalid && issueForm.controls.title.touched" [attr.aria-describedby]="issueForm.controls.title.invalid && issueForm.controls.title.touched ? 'issue-title-error' : null" />
                   @if (issueForm.controls.title.invalid && issueForm.controls.title.touched) {
-                    <span class="da-error">{{ i18n.t('detail.issueTitleError') }}</span>
+                    <span id="issue-title-error" class="da-error">{{ i18n.t('detail.issueTitleError') }}</span>
                   }
                 </div>
                 <div class="da-field">

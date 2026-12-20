@@ -119,4 +119,4 @@ photo** all worked.
 ## Not covered yet
 
 - Browser tests on browsers other than Chrome.
-- Accessibility audits and visual regression snapshots.
+- Visual regression snapshots; accessibility with a real screen reader (see [accessibility](features/accessibility.md)).

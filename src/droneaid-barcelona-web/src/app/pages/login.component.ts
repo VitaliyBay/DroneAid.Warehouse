@@ -33,9 +33,10 @@ import { LanguageSwitcherComponent } from '../i18n/language-switcher.component';
               autocomplete="username"
               [placeholder]="i18n.t('login.usernamePlaceholder')"
               [attr.aria-invalid]="showError('userName')"
+              [attr.aria-describedby]="showError('userName') ? 'userName-error' : null"
             />
             @if (showError('userName')) {
-              <span class="da-error">{{ i18n.t('login.usernameError') }}</span>
+              <span id="userName-error" class="da-error">{{ i18n.t('login.usernameError') }}</span>
             }
           </div>
           <div class="da-field">
@@ -48,9 +49,10 @@ import { LanguageSwitcherComponent } from '../i18n/language-switcher.component';
               autocomplete="current-password"
               [placeholder]="i18n.t('login.passwordPlaceholder')"
               [attr.aria-invalid]="showError('password')"
+              [attr.aria-describedby]="showError('password') ? 'password-error' : null"
             />
             @if (showError('password')) {
-              <span class="da-error">{{ i18n.t('login.passwordError') }}</span>
+              <span id="password-error" class="da-error">{{ i18n.t('login.passwordError') }}</span>
             }
           </div>
 

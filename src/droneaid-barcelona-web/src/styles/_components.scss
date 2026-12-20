@@ -344,6 +344,28 @@
   text-align: center;
 }
 
+.da-skip-link {
+  background: var(--da-surface, #fff);
+  border-radius: 0 0 var(--da-radius-md, 8px) 0;
+  color: var(--da-primary, #1b2796);
+  font-weight: 700;
+  left: 0;
+  padding: var(--da-space-3, 12px) var(--da-space-4, 16px);
+  position: absolute;
+  top: 0;
+  transform: translateY(-120%);
+  z-index: 1000;
+
+  &:focus {
+    transform: translateY(0);
+  }
+}
+
+// The page container is focused by code after a navigation; it is not a control, so it gets no ring.
+main:focus {
+  outline: none;
+}
+
 .da-visually-hidden {
   border: 0;
   clip: rect(0 0 0 0);
