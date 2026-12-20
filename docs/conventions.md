@@ -23,7 +23,8 @@ what tools can't.
 - Errors return a stable error `code` (the web app translates it); tests assert the code, not the English message.
 - Async all the way, accept and pass `CancellationToken`. No `.Result` / `.Wait()`.
 - Logging: message templates, never string interpolation; never log secrets or personal data.
-- EF Core: schema changes through versioned migrations (never edit an applied one).
+- EF Core: schema changes through versioned migrations (never edit an applied one): change the model, then
+  `dotnet ef migrations add <Name> --project src/DroneAid.Barcelona.Api` ([ADR-0004](decisions/0004-versioned-ef-migrations.md)).
 
 ## Angular / TypeScript
 

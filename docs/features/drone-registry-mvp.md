@@ -61,8 +61,9 @@ summary use the same order); "Needs repair" can be set at any point. A new
 drone starts as `To order` unless the user selects another status. Changing a
 status records the date. The list shows drones in workflow order, then by code.
 
-Earlier versions had `Available` and `Unavailable`. The migration
-`ReworkDroneStatuses` turns `Available` into `Assembled` and `Unavailable` into
+Earlier versions had `Available` and `Unavailable`. When a database from that
+time is adopted by the versioned migrations (see
+[ADR-0004](../decisions/0004-versioned-ef-migrations.md)), the same rework turns `Available` into `Assembled` and `Unavailable` into
 `Needs repair`.
 
 ### Components

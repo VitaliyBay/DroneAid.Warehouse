@@ -80,7 +80,7 @@ These items belong to the post-MVP roadmap.
   hook.
 - [x] Create the Angular frontend workspace and ASP.NET Core API solution.
 - [x] Create the initial PostgreSQL user schema for local development.
-- [ ] Replace development database initialization with versioned EF Core
+- [x] Replace development database initialization with versioned EF Core
   migrations before production. (#17)
 - [ ] Implement authentication, role-based authorization, and audit logging. (#18)
 - [x] Add Dockerfiles and a Docker Compose setup for web, API, and database.

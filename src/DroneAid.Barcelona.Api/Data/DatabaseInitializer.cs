@@ -12,10 +12,16 @@ public static class DatabaseInitializer
         await using var scope = serviceProvider.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<DroneAidDbContext>();
 
-        await database.Database.EnsureCreatedAsync();
         if (database.Database.IsRelational())
         {
+            // PostgreSQL: the schema comes only from the versioned migrations.
+            await LegacyDatabaseAdopter.AdoptAsync(database);
             await database.Database.MigrateAsync();
+        }
+        else
+        {
+            // The in-memory database used by the tests has no migrations.
+            await database.Database.EnsureCreatedAsync();
         }
 
         const string testUserName = "DAB_Test";
