@@ -65,6 +65,8 @@ public sealed class AdministratorSeederTests
     [InlineData("Vitaliy", "")]
     [InlineData("", "a-long-secret-pass")]
     [InlineData("DAB_Test", "a-long-secret-pass")]
+    [InlineData("Vitaliy", "replace-with-a-long-local-password")]
+    [InlineData("Vitaliy", "change-me-long-random-admin-password")]
     public async Task Refuses_to_start_with_a_weak_or_retired_administrator_setting(string userName, string password)
     {
         await using var database = CreateDatabase();

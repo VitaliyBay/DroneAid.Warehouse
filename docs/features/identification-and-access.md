@@ -67,14 +67,16 @@ default when no permission has been assigned.
   calls without the `X-Requested-With` header get `400` (CSRF defence).
 - A session ends after 8 hours without use, or 7 days after sign-in, or at once when the account is deactivated or the
   user signs out. A request that finds the session ended sends the web app back to the sign-in page.
-- 5 wrong passwords lock the account for 15 minutes. Every failure answers `401 auth.invalid`, so it does not reveal
+- At most 30 sign-in requests a minute are accepted in total (`429 auth.rateLimited`); every attempt costs a password hash.
+- 5 wrong passwords lock the account for 15 minutes (also when they arrive in parallel). Every failure answers `401 auth.invalid`, so it does not reveal
   whether a name exists, is locked or is deactivated.
 - Sign-ins, failures, lockouts and sign-outs are recorded in `auth_audit_events` (account id and time; never the typed
   name or the password).
 - **First administrator:** created from `Admin__UserName` / `Admin__Password` (environment) on the first start when no
   account with that name exists. There is no built-in account; the old `DAB_Test` account is deactivated if found.
 
-Not built yet: password change/reset, MFA for administrators (required before public use), per-IP rate limiting,
+Not built yet: password change/reset, MFA for administrators (required before public use), per-IP throttling and a
+lockout that cannot keep the only administrator out ([#82](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/82)),
 cleanup of old sessions and audit events (retention: [#25](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/25)).
 
 ## Roles and permissions (decided, built in the next change)

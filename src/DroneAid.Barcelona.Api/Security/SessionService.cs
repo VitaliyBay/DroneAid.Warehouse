@@ -55,7 +55,15 @@ public sealed class SessionService(
         if (session.ExpiresAtUtc <= now || session.LastSeenUtc + options.Value.IdleTimeout <= now)
         {
             database.UserSessions.Remove(session);
-            await database.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // A parallel request with the same expired token already removed it.
+            }
+
             return null;
         }
 
@@ -67,7 +75,14 @@ public sealed class SessionService(
         if (now - session.LastSeenUtc >= TouchInterval)
         {
             session.LastSeenUtc = now; // sliding idle timeout, written at most once a minute
-            await database.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return null; // the session was ended (sign-out) while this request was running
+            }
         }
 
         return session.User;

@@ -41,6 +41,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors("AngularDevelopment"); // before the handler, so error responses carry the CORS headers in development
 app.UseExceptionHandler(_ => { }); // the registered ApiExceptionHandler writes the response
 app.UseDroneAidRequestGuard();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapDroneAidHealth();

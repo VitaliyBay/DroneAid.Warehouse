@@ -50,6 +50,30 @@ public sealed class PostgresApiTests
     }
 
     [PostgresFact]
+    public async Task Wrong_passwords_sent_at_the_same_time_still_lock_the_account()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        using var factory = CreateFactory(database);
+        var bodies = Enumerable.Range(0, 20)
+            .Select(_ => new { userName = TestAuth.AdminUserName, password = "not-the-password" })
+            .ToList();
+
+        // Each attempt reads the row, spends a few hundred milliseconds on the password hash, then writes the count.
+        var results = await Task.WhenAll(bodies.Select(async body =>
+        {
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Add("X-Requested-With", TestAuth.RequestGuardValue);
+            return await client.PostAsJsonAsync("/api/auth/login", body);
+        }));
+
+        Assert.All(results, response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+        using var checkClient = factory.CreateClient();
+        checkClient.DefaultRequestHeaders.Add("X-Requested-With", TestAuth.RequestGuardValue);
+        var right = await checkClient.PostAsJsonAsync("/api/auth/login", new { userName = TestAuth.AdminUserName, password = TestAuth.AdminPassword });
+        Assert.Equal(HttpStatusCode.Unauthorized, right.StatusCode); // locked, even for the right password
+    }
+
+    [PostgresFact]
     public async Task Readiness_fails_with_503_when_the_database_is_gone_but_liveness_stays_up()
     {
         var database = await TestDatabase.CreateAsync();

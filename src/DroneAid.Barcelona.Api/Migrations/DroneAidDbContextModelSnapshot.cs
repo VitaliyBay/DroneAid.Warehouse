@@ -28,6 +28,10 @@ namespace DroneAid.Barcelona.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -35,9 +39,8 @@ namespace DroneAid.Barcelona.Api.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
-                        .HasDefaultValue(true);
+                        .HasDefaultValueSql("true");
 
                     b.Property<DateTimeOffset?>("LockoutEndUtc")
                         .HasColumnType("timestamp with time zone");

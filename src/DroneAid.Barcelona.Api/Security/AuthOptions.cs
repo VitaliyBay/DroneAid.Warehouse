@@ -17,6 +17,12 @@ public sealed class AuthOptions
     public TimeSpan LockoutDuration { get; set; } = TimeSpan.FromMinutes(15);
 
     /// <summary>
+    /// Sign-in requests the API accepts per minute in total (each one costs a password hash, so a flood would
+    /// otherwise use all the CPU). Behind the web proxy every visitor shares one address, so this is not per person.
+    /// </summary>
+    public int LoginRequestsPerMinute { get; set; } = 30;
+
+    /// <summary>
     /// Whether the session cookie is sent only over HTTPS. Unset means: yes everywhere except the Development
     /// environment (local Docker runs on plain http://localhost).
     /// </summary>

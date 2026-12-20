@@ -31,6 +31,12 @@ the donor-access model and administrator MFA.
 - **Lockout:** 5 wrong passwords lock the account for 15 minutes (`MaxFailedAttempts`, `LockoutDuration`). Every
   failure looks the same to the caller (unknown name, wrong password, locked, deactivated: `401 auth.invalid`), and a
   decoy password check keeps the timing alike, so the answer never reveals which names exist.
+- **Parallel guesses:** the failed-attempt counter is protected by a concurrency token, so attempts that run at the
+  same time cannot all write the same count (a test fires 20 at once against PostgreSQL). Attempts on an account that
+  is already locked are logged but not stored in the audit table.
+- **Flood protection:** at most 30 sign-in requests a minute in total (`LoginRequestsPerMinute`), answered with
+  `429 auth.rateLimited`, because every attempt costs a password hash. Behind the proxy all visitors share one address,
+  so this limit is global, not per person.
 - **Audit:** `auth_audit_events` records sign-in success and failure, lockouts, refused attempts on a locked account
   and sign-outs, with the account id. The typed user name is never stored (people mistype a password into it), and the
   client IP is not stored yet (behind Coolify's proxy the API cannot see it reliably; revisit with the monitoring work).
@@ -49,5 +55,8 @@ the donor-access model and administrator MFA.
 - Running the stack needs `ADMIN_USERNAME` and `ADMIN_PASSWORD` (local `.env`, Coolify secrets); the compose files
   refuse to start without them. See [deployment](../deployment.md) for the checklist.
 - Roles are still the single `Administrator` role; the permission model and the donor links follow in separate changes.
-- Not covered yet: password change and reset, rate limiting per IP, MFA, deleting old sessions and audit events
-  (retention is part of [#25](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/25)).
+- Known weaknesses, to fix before public use: someone who knows the administrator's name can keep that account locked
+  (5 requests every 15 minutes), and the flood limit is global
+  ([#82](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/82), needs the real client address). Also not covered
+  yet: password change and reset, MFA, deleting old sessions and audit events (retention is part of
+  [#25](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/25)).

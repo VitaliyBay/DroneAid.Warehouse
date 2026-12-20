@@ -41,7 +41,9 @@ public sealed class DroneAidDbContext(DbContextOptions<DroneAidDbContext> option
         user.Property(item => item.PasswordHash).HasMaxLength(256).IsRequired();
         user.Property(item => item.PasswordSalt).HasMaxLength(256).IsRequired();
         user.Property(item => item.Role).HasMaxLength(100).IsRequired();
-        user.Property(item => item.IsActive).HasDefaultValue(true);
+        // The SQL default is for rows that existed before the column; EF always sends the value itself.
+        user.Property(item => item.IsActive).HasDefaultValueSql("true").ValueGeneratedNever();
+        user.Property(item => item.ConcurrencyStamp).IsConcurrencyToken();
 
         var session = modelBuilder.Entity<UserSession>();
         session.ToTable("user_sessions");

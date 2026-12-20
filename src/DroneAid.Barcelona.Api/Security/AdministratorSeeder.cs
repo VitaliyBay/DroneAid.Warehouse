@@ -51,6 +51,12 @@ public static class AdministratorSeeder
             throw new InvalidOperationException($"Admin:Password must be at least {MinimumPasswordLength} characters.");
         }
 
+        if (password.StartsWith("replace-with", StringComparison.OrdinalIgnoreCase)
+            || password.StartsWith("change-me", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Admin:Password is still the placeholder from the example file; choose your own.");
+        }
+
         var normalized = userName.ToUpperInvariant();
         if (normalized == RetiredUserName)
         {

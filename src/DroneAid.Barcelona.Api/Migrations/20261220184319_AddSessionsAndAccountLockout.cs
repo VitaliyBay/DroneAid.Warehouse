@@ -11,6 +11,13 @@ namespace DroneAid.Barcelona.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<Guid>(
+                name: "ConcurrencyStamp",
+                table: "users",
+                type: "uuid",
+                nullable: false,
+                defaultValue: new Guid("00000000-0000-0000-0000-000000000000"));
+
             migrationBuilder.AddColumn<int>(
                 name: "FailedLoginCount",
                 table: "users",
@@ -23,7 +30,7 @@ namespace DroneAid.Barcelona.Api.Migrations
                 table: "users",
                 type: "boolean",
                 nullable: false,
-                defaultValue: true);
+                defaultValueSql: "true");
 
             migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "LockoutEndUtc",
@@ -92,6 +99,10 @@ namespace DroneAid.Barcelona.Api.Migrations
 
             migrationBuilder.DropTable(
                 name: "user_sessions");
+
+            migrationBuilder.DropColumn(
+                name: "ConcurrencyStamp",
+                table: "users");
 
             migrationBuilder.DropColumn(
                 name: "FailedLoginCount",

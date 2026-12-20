@@ -185,6 +185,7 @@ export const ca: Messages = {
   'editor.empty': 'Encara no hi ha components.',
 
   'error.auth.invalid': 'L’usuari o la contrasenya no són correctes.',
+  'error.auth.rateLimited': 'Massa intents d’inici de sessió. Espera un minut i torna-ho a provar.',
   'error.server.error': 'Alguna cosa ha fallat al servidor. Torna-ho a provar més tard.',
   'error.request.invalid': 'La sol·licitud no és vàlida. Revisa les dades introduïdes.',
   'error.request.conflict': 'Això entra en conflicte amb dades que ja existeixen. Recarrega la pàgina i torna-ho a provar.',

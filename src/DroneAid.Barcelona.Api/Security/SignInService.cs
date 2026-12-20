@@ -43,22 +43,14 @@ public sealed class SignInService(
         if (user.LockoutEndUtc is { } lockedUntil && lockedUntil > now)
         {
             PasswordHasher.Verify(password, Decoy.Value.Hash, Decoy.Value.Salt);
-            await RecordAsync(AuthAuditEventTypes.LoginBlocked, user.Id, cancellationToken);
+            // Logged but not stored: a flood against a locked account would otherwise fill the audit table.
             logger.LogWarning("A sign-in attempt was refused for locked account {UserId}", user.Id);
             return new SignInResult(null, null);
         }
 
         if (!PasswordHasher.Verify(password, user.PasswordHash, user.PasswordSalt))
         {
-            user.FailedLoginCount++;
-            var locks = user.FailedLoginCount >= settings.MaxFailedAttempts;
-            if (locks)
-            {
-                user.LockoutEndUtc = now + settings.LockoutDuration;
-                user.FailedLoginCount = 0;
-            }
-
-            await RecordAsync(locks ? AuthAuditEventTypes.LockedOut : AuthAuditEventTypes.LoginFailed, user.Id, cancellationToken);
+            var locks = await RegisterFailureAsync(user, settings, now, cancellationToken);
             if (locks)
             {
                 logger.LogWarning("Account {UserId} was locked after repeated failed sign-ins", user.Id);
@@ -83,6 +75,47 @@ public sealed class SignInService(
         var token = await sessions.CreateAsync(user, cancellationToken); // saves the changes above as well
         logger.LogInformation("User {UserId} signed in", user.Id);
         return new SignInResult(user, token);
+    }
+
+    /// <summary>
+    /// Counts a wrong password. Attempts that run at the same time all start from the same count, so each save is
+    /// checked against the version it read (<see cref="AppUser.ConcurrencyStamp" />) and retried from the fresh row.
+    /// </summary>
+    private async Task<bool> RegisterFailureAsync(AppUser user, AuthOptions settings, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            user.FailedLoginCount++;
+            var locks = user.FailedLoginCount >= settings.MaxFailedAttempts;
+            if (locks)
+            {
+                user.LockoutEndUtc = now + settings.LockoutDuration;
+                user.FailedLoginCount = 0;
+            }
+
+            user.ConcurrencyStamp = Guid.NewGuid();
+            var auditEvent = new AuthAuditEvent
+            {
+                AtUtc = now,
+                Type = locks ? AuthAuditEventTypes.LockedOut : AuthAuditEventTypes.LoginFailed,
+                UserId = user.Id
+            };
+            database.AuthAuditEvents.Add(auditEvent);
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+                return locks;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < 25)
+            {
+                database.Entry(auditEvent).State = EntityState.Detached;
+                await database.Entry(user).ReloadAsync(cancellationToken);
+                if (user.LockoutEndUtc > now)
+                {
+                    return true; // other attempts already locked the account; this one is refused like the rest
+                }
+            }
+        }
     }
 
     public Task RecordLogoutAsync(Guid userId, CancellationToken cancellationToken) =>

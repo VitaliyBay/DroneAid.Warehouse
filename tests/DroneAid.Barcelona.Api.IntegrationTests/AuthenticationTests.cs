@@ -4,6 +4,7 @@ using DroneAid.Barcelona.Api.Data;
 using DroneAid.Barcelona.Api.Models;
 using DroneAid.Barcelona.Api.Security;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -245,6 +246,58 @@ public sealed class AuthenticationTests
         Assert.Equal(HttpStatusCode.BadRequest, post.StatusCode);
         Assert.Equal("request.invalid", (await post.ReadJsonAsync()).GetProperty("code").GetString());
         Assert.Equal(HttpStatusCode.OK, read.StatusCode); // reading needs no header
+    }
+
+    [Fact]
+    public async Task Attempts_on_a_locked_account_are_not_stored_one_by_one()
+    {
+        using var factory = new ApiFactory();
+        var client = factory.CreateAnonymousClient();
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            await LoginAsync(client, WrongPassword);
+        }
+
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            await LoginAsync(client, WrongPassword); // all refused as locked
+        }
+
+        using var scope = factory.Services.CreateScope();
+        var events = await scope.ServiceProvider.GetRequiredService<DroneAidDbContext>().AuthAuditEvents.ToListAsync();
+        Assert.Equal(5, events.Count); // four failures and the one that locked the account
+        Assert.Single(events, item => item.Type == AuthAuditEventTypes.LockedOut);
+    }
+
+    [Fact]
+    public async Task Too_many_sign_in_requests_in_a_minute_are_refused_before_any_password_is_checked()
+    {
+        using var factory = new ApiFactory().WithWebHostBuilder(builder => builder.UseSetting("Authentication:LoginRequestsPerMinute", "5"));
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Remove("Cookie");
+
+        var statuses = new List<HttpStatusCode>();
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            statuses.Add((await LoginAsync(client, new { userName = "nobody-here", password = "x" })).StatusCode);
+        }
+
+        Assert.Equal(5, statuses.Count(status => status == HttpStatusCode.Unauthorized));
+        Assert.Equal(3, statuses.Count(status => status == HttpStatusCode.TooManyRequests));
+    }
+
+    [Fact]
+    public async Task Signing_in_again_ends_the_session_the_browser_still_held()
+    {
+        using var factory = new ApiFactory();
+        var token = await TestAuth.StartSessionAsync(factory.Services, TestAuth.AdminUserName);
+        var browser = factory.CreateAnonymousClient().WithSession(token);
+
+        await LoginAsync(browser, ValidLogin);
+
+        using var scope = factory.Services.CreateScope();
+        Assert.False(await scope.ServiceProvider.GetRequiredService<DroneAidDbContext>().UserSessions
+            .AnyAsync(item => item.TokenHash == SessionService.Hash(token)));
     }
 
     [Fact]

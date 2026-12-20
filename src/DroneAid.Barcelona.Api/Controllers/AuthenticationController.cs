@@ -4,6 +4,8 @@ using DroneAid.Barcelona.Api.Contracts.Authentication;
 using DroneAid.Barcelona.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DroneAid.Barcelona.Api.Controllers;
 
@@ -12,6 +14,7 @@ namespace DroneAid.Barcelona.Api.Controllers;
 public sealed class AuthenticationController(SignInService signIn, SessionService sessions) : ControllerBase
 {
     [AllowAnonymous]
+    [EnableRateLimiting(AuthenticationConfiguration.LoginRateLimit)]
     [HttpPost("login")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -19,6 +22,12 @@ public sealed class AuthenticationController(SignInService signIn, SessionServic
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
+        // A browser that signs in again does not keep its old session behind.
+        if (Request.Cookies.TryGetValue(SessionService.CookieName, out var oldToken) && !string.IsNullOrEmpty(oldToken))
+        {
+            await sessions.RevokeAsync(oldToken, cancellationToken);
+        }
+
         // Neither the typed user name nor the password is logged: people mistype one into the other.
         var result = await signIn.SignInAsync(request.UserName, request.Password, cancellationToken);
         if (!result.Succeeded)
