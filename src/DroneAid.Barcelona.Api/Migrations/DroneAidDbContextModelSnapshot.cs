@@ -262,6 +262,90 @@ namespace DroneAid.Barcelona.Api.Migrations
                     b.ToTable("component_types", (string)null);
                 });
 
+            modelBuilder.Entity("DroneAid.Barcelona.Api.Models.DonorLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("BlockedUntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DroneId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FailedPasscodeCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PasscodeHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PasscodeSalt")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DroneId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("donor_links", (string)null);
+                });
+
+            modelBuilder.Entity("DroneAid.Barcelona.Api.Models.DonorSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DonorLinkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DonorLinkId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("donor_sessions", (string)null);
+                });
+
             modelBuilder.Entity("DroneAid.Barcelona.Api.Models.Drone", b =>
                 {
                     b.Property<Guid>("Id")
@@ -564,6 +648,28 @@ namespace DroneAid.Barcelona.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("ComponentType");
+                });
+
+            modelBuilder.Entity("DroneAid.Barcelona.Api.Models.DonorLink", b =>
+                {
+                    b.HasOne("DroneAid.Barcelona.Api.Models.Drone", "Drone")
+                        .WithMany()
+                        .HasForeignKey("DroneId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Drone");
+                });
+
+            modelBuilder.Entity("DroneAid.Barcelona.Api.Models.DonorSession", b =>
+                {
+                    b.HasOne("DroneAid.Barcelona.Api.Models.DonorLink", "DonorLink")
+                        .WithMany()
+                        .HasForeignKey("DonorLinkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DonorLink");
                 });
 
             modelBuilder.Entity("DroneAid.Barcelona.Api.Models.DroneComponent", b =>

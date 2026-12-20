@@ -2,7 +2,7 @@
 
 > **Status:** authentication, sessions, roles, permissions and the accounts screen are implemented
 > ([ADR-0005](../decisions/0005-authentication-sessions.md), [ADR-0006](../decisions/0006-roles-and-permissions.md)).
-> The donor links are decided and described below; they are built in the next change.
+> The donor links are implemented too ([ADR-0007](../decisions/0007-donor-links.md)).
 
 ## Goal
 
@@ -81,8 +81,8 @@ cleanup of old sessions and audit events (retention: [#25](https://github.com/Vi
 
 ## Roles and permissions (implemented, [ADR-0006](../decisions/0006-roles-and-permissions.md))
 
-Permissions are small and explicit: `drones.view`, `drones.edit`, `stock.view`, `stock.manage`, `users.manage`
-(`donor-links.manage` comes with the donor links); a **role is a set of permissions**; access is denied unless a
+Permissions are small and explicit: `drones.view`, `drones.edit`, `stock.view`, `stock.manage`, `users.manage`,
+`donor-links.manage`; a **role is a set of permissions**; access is denied unless a
 permission grants it. Every endpoint declares the permission it needs. The roles:
 
 | Role | Can do |
@@ -94,6 +94,7 @@ permission grants it. Every endpoint declares the permission it needs. The roles
 
 - A role can be adjusted for one account by the super administrator (extra permissions granted or removed); the
   account's effective permissions are shown on the accounts screen. A super administrator always has everything.
+- Mentors and the super administrator manage donor links (`donor-links.manage`); the view-only mentor does not.
 - Warehouse (stock, requests, build capacity): changed only by the super administrator (`stock.manage`); both mentor
   roles can view it.
 - Changes to a role, a permission or the active flag take effect on the person's next request (no new sign-in).
@@ -117,7 +118,7 @@ permission grants it. Every endpoint declares the permission it needs. The roles
   app opens this page) until they choose their own password: at least 12 characters, different from the old one,
   asking for the current one. Their other sessions end.
 
-## Donor links (decided, built after the roles)
+## Donor links (implemented, [ADR-0007](../decisions/0007-donor-links.md))
 
 - A mentor (or the super administrator) creates a link for one drone and sets a **passcode** (stored hashed, never
   shown again; it can be changed at any time, and the mentor tells the donor the passcode).
@@ -128,6 +129,20 @@ permission grants it. Every endpoint declares the permission it needs. The roles
   look the same to the visitor.
 - The donor page is a separate, narrower view served from its own API route; it never exposes internal issues, notes
   or other drones.
+
+### How it works
+
+- On the drone's page, a person with `donor-links.manage` sees **Donor links**: create (own passcode or a generated
+  one, valid 1–365 days, default 30), renew, change passcode, revoke. The link address and the passcode are shown **once**
+  after creating; they cannot be looked up later (a lost link means a new link).
+- The donor opens `/donor/{token}`, enters the passcode and sees the drone: code, nickname, type, status, components,
+  test videos and when the link ends. The donor session lasts 2 hours and works only for that drone, through the cookie
+  `da_donor` (sent only to `/api/donor`). The donor has no menu and no way to other pages.
+- Every refusal (wrong passcode, unknown, expired, revoked or blocked link) is the same `donor.invalid`. 5 wrong passcodes
+  block the link for 15 minutes; a new passcode lifts the block.
+- The address is secret: no Referer is sent to other sites and search engines are told not to index (`Referrer-Policy`,
+  `X-Robots-Tag` in the Caddyfile).
+- The audit trail records creation, renewal, revocation, passcode changes, donor access and blocks (link id only).
 
 ## Requirements
 

@@ -43,6 +43,11 @@ public sealed class AuthorizationTests
         ("POST", $"/api/inventory/requests/{Id}/approve", Permissions.StockManage),
         ("POST", $"/api/inventory/requests/{Id}/order", Permissions.StockManage),
         ("POST", $"/api/inventory/requests/{Id}/receipts", Permissions.StockManage),
+        ("GET", $"/api/drones/{Id}/donor-links", Permissions.DonorLinksManage),
+        ("POST", $"/api/drones/{Id}/donor-links", Permissions.DonorLinksManage),
+        ("POST", $"/api/donor-links/{Id}/renew", Permissions.DonorLinksManage),
+        ("POST", $"/api/donor-links/{Id}/revoke", Permissions.DonorLinksManage),
+        ("PUT", $"/api/donor-links/{Id}/passcode", Permissions.DonorLinksManage),
         ("GET", "/api/users", Permissions.UsersManage),
         ("GET", "/api/users/roles", Permissions.UsersManage),
         ("POST", "/api/users", Permissions.UsersManage),
@@ -181,6 +186,7 @@ public sealed class AuthorizationTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText!.StartsWith("api/", StringComparison.Ordinal))
             .Where(endpoint => !endpoint.RoutePattern.RawText!.StartsWith("api/auth/", StringComparison.Ordinal))
+            .Where(endpoint => !endpoint.RoutePattern.RawText!.StartsWith("api/donor/", StringComparison.Ordinal))
             .Where(endpoint => !endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()
                 .Any(data => data.Policy is not null && Permissions.All.Contains(data.Policy)))
             .Select(endpoint => endpoint.RoutePattern.RawText)

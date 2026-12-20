@@ -10,6 +10,7 @@ import { AuthService } from './auth.service';
  *   another site cannot add (a second defence against cross-site request forgery, next to the SameSite cookie).
  * - A 401 from anywhere but the sign-in calls means the session ended (expired, signed out elsewhere, account
  *   deactivated): forget the user and go to the sign-in page.
+ * - Donor calls (/api/donor/) are not staff calls: their 401 is handled by the donor page itself.
  * - A 403 saying the temporary password must be replaced sends the person to the change-password page.
  */
 export const apiInterceptor: HttpInterceptorFn = (request, next) => {
@@ -21,7 +22,7 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(request.clone({ setHeaders: { 'X-Requested-With': 'DroneAid' } })).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === 401 && !request.url.startsWith('/api/auth/')) {
+      if (error instanceof HttpErrorResponse && error.status === 401 && !request.url.startsWith('/api/auth/') && !request.url.startsWith('/api/donor/')) {
         auth.clear();
         void router.navigateByUrl('/login');
       }

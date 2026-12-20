@@ -12,6 +12,11 @@ export const routes: Routes = [
   { path: 'drones/new', component: DroneFormComponent, canActivate: [permissionGuard('drones.edit')], data: { titleKey: 'title.new' } },
   { path: 'drones/:id', component: DroneDetailComponent, canActivate: [authGuard], data: { titleKey: 'title.detail' } },
   { path: 'drones/:id/edit', component: DroneFormComponent, canActivate: [permissionGuard('drones.edit')], data: { titleKey: 'title.edit' } },
+  {
+    path: 'donor/:token',
+    loadComponent: () => import('./pages/donor-view.component').then((m) => m.DonorViewComponent),
+    data: { titleKey: 'title.donor' }
+  },
   { path: 'accounts', loadComponent: () => import('./pages/accounts.component').then((m) => m.AccountsComponent), canActivate: [permissionGuard('users.manage')], data: { titleKey: 'title.accounts' } },
   { path: 'change-password', loadComponent: () => import('./pages/change-password.component').then((m) => m.ChangePasswordComponent), canActivate: [signedInGuard], data: { titleKey: 'title.changePassword' } },
   { path: '', pathMatch: 'full', redirectTo: 'drones' },

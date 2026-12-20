@@ -14,6 +14,7 @@ import { LanguageSwitcherComponent } from './i18n/language-switcher.component';
   template: `
     <a class="da-skip-link" href="#main" (click)="skipToMain($event)">{{ i18n.t('app.skip') }}</a>
     @if (auth.user(); as user) {
+      @if (!bare()) {
       <header class="da-appbar">
         <a class="da-appbar-home" routerLink="/drones" [attr.aria-label]="i18n.t('app.home')">
           <img class="da-appbar-logo" src="brand/droneaid-logo-circle.png" alt="" width="40" height="40" />
@@ -36,6 +37,9 @@ import { LanguageSwitcherComponent } from './i18n/language-switcher.component';
         </span>
       </header>
       <main id="main" #main tabindex="-1" class="da-container da-main"><router-outlet /></main>
+      } @else {
+        <main id="main" #main tabindex="-1"><router-outlet /></main>
+      }
     } @else {
       <main id="main" #main tabindex="-1"><router-outlet /></main>
     }
@@ -61,6 +65,14 @@ export class AppComponent {
       })
     ),
     { initialValue: null }
+  );
+  /** The donor page stands alone: a signed-in staff member who opens a donor link gets no staff menu around it. */
+  readonly bare = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects.startsWith('/donor/'))
+    ),
+    { initialValue: window.location.pathname.startsWith('/donor/') }
   );
   private navigations = 0;
 

@@ -14,6 +14,8 @@ public static class AuthenticationConfiguration
 
     public const string LoginRateLimit = "login";
 
+    public const string DonorRateLimit = "donor";
+
     public static IServiceCollection AddDroneAidAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.Section));
@@ -21,16 +23,25 @@ public static class AuthenticationConfiguration
         services.AddScoped<SessionService>();
         services.AddScoped<SignInService>();
         services.AddScoped<AccountService>();
+        services.AddScoped<DonorLinkService>();
+        services.AddSingleton<DonorSessionCookie>();
         services.AddAuthentication(SessionAuthentication.Scheme)
             .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(SessionAuthentication.Scheme, null);
         // Every sign-in attempt costs a password hash; without a cap a flood from outside would use all the CPU.
         var limit = configuration.GetSection(AuthOptions.Section).Get<AuthOptions>()?.LoginRequestsPerMinute ?? new AuthOptions().LoginRequestsPerMinute;
+        var donorLimit = configuration.GetSection(AuthOptions.Section).Get<AuthOptions>()?.DonorRequestsPerMinute ?? new AuthOptions().DonorRequestsPerMinute;
         services.AddRateLimiter(rateLimiter =>
         {
             rateLimiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             rateLimiter.OnRejected = async (context, token) =>
                 await context.HttpContext.Response.WriteAsJsonAsync(
                     new ApiError("auth.rateLimited", "Too many sign-in attempts. Wait a minute and try again.").ToBody(), token);
+            rateLimiter.AddFixedWindowLimiter(DonorRateLimit, window =>
+            {
+                window.PermitLimit = donorLimit;
+                window.Window = TimeSpan.FromMinutes(1);
+                window.QueueLimit = 0;
+            });
             rateLimiter.AddFixedWindowLimiter(LoginRateLimit, window =>
             {
                 window.PermitLimit = limit;

@@ -11,8 +11,15 @@ public static class PasswordPolicy
     private const string TemporaryAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private const int TemporaryLength = 16;
 
-    public static string GenerateTemporaryPassword() =>
-        string.Create(TemporaryLength, 0, (span, _) =>
+    public const int MinimumPasscodeLength = 6;
+
+    /// <summary>An eight-character passcode a mentor can read out to a donor.</summary>
+    public static string GeneratePasscode() => Generate(8);
+
+    public static string GenerateTemporaryPassword() => Generate(TemporaryLength);
+
+    private static string Generate(int length) =>
+        string.Create(length, 0, (span, _) =>
         {
             for (var index = 0; index < span.Length; index++)
             {
