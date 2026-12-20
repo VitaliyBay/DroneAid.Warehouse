@@ -204,18 +204,49 @@ export class CodeScannerComponent implements AfterViewInit, OnDestroy {
   /** The label may be held upside down: when a frame has no code, the next one is turned by 180 degrees. */
   private ocrUpsideDown = false;
 
+  /** The element that had the focus before the dialog opened; it gets the focus back on close. */
+  private readonly opener = document.activeElement as HTMLElement | null;
+  private readonly host = inject(ElementRef<HTMLElement>);
+
   async ngAfterViewInit(): Promise<void> {
     this.closeButton().nativeElement.focus();
     await this.startCamera();
   }
 
   ngOnDestroy(): void {
+    this.opener?.focus?.();
     this.destroyed = true;
     this.controls?.stop();
     if (this.ocrTimer) {
       clearTimeout(this.ocrTimer);
     }
     void this.ocrWorker?.terminate();
+  }
+
+  /** The dialog is modal: Tab and Shift+Tab stay inside it. */
+  @HostListener('keydown', ['$event'])
+  trapFocus(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') {
+      return;
+    }
+    const focusable = Array.from(
+      (this.host.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [href], select, textarea, [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((element) => element.offsetParent !== null);
+    if (focusable.length === 0) {
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !this.host.nativeElement.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !this.host.nativeElement.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   @HostListener('document:keydown.escape')

@@ -7,6 +7,12 @@ export const en = {
 
   'app.home': 'DroneAid Barcelona – home',
   'app.signOut': 'Sign out',
+  'app.skip': 'Skip to main content',
+  'title.login': 'Sign in',
+  'title.list': 'Our drones',
+  'title.new': 'Add a drone',
+  'title.detail': 'Drone',
+  'title.edit': 'Edit drone',
 
   'common.cancel': 'Cancel',
   'common.edit': 'Edit',

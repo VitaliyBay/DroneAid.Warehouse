@@ -105,7 +105,7 @@ These items belong to the post-MVP roadmap.
 - [x] Set formatting, linting, static analysis, and test checks in CI (run the
   .NET, Angular, and `scripts/run-e2e.ps1` suites on every push). (#22)
 - [ ] Verify all core workflows on phone, tablet, laptop, and desktop viewports. (#23)
-- [ ] Review accessibility: keyboard operation, labels, focus, contrast, and
+- [x] Review accessibility: keyboard operation, labels, focus, contrast, and
   readable error messages. (#24)
 - [ ] Define privacy, retention, and deletion rules for donor, recipient, and
   shipment data. (#25)

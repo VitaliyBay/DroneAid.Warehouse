@@ -1,0 +1,188 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, Page, test } from '@playwright/test';
+
+import { createDroneViaApi, signInQuietly } from './support';
+
+/** WCAG 2.2 level A and AA (the standard the app is checked against, see docs/features/accessibility.md). */
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+const VIEWPORTS = [
+  { name: 'phone', width: 375, height: 812 },
+  { name: 'desktop', width: 1366, height: 768 }
+];
+
+async function expectNoViolations(page: Page): Promise<void> {
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  const summary = results.violations.map(
+    (violation) =>
+      `${violation.id} (${violation.impact}): ${violation.help}\n` +
+      violation.nodes.slice(0, 4).map((node) => `    ${node.target.join(' ')}`).join('\n')
+  );
+  expect(summary, `Accessibility violations:\n${summary.join('\n')}`).toEqual([]);
+}
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`Accessibility (axe) on a ${viewport.name}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    });
+
+    test('sign-in page', async ({ page }) => {
+      await page.goto('/login');
+      await expect(page.locator('#userName')).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('sign-in page with an error', async ({ page }) => {
+      await page.goto('/login');
+      await page.locator('#userName').fill('nobody');
+      await page.locator('#password').fill('wrong-password');
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('drone list', async ({ page, request }) => {
+      await signInQuietly(page);
+      await createDroneViaApi(request, 'Digital');
+      await page.goto('/drones');
+      await expect(page.locator('.drone').first()).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('drone list with a filter and no results', async ({ page }) => {
+      await signInQuietly(page);
+      await page.goto('/drones');
+      await page.getByPlaceholder(/search/i).fill('zzzz-no-such-drone');
+      await expect(page.locator('.drone')).toHaveCount(0);
+      await expectNoViolations(page);
+    });
+
+    test('drone detail with an issue and a video', async ({ page, request }) => {
+      await signInQuietly(page);
+      const drone = await createDroneViaApi(request, 'Analog');
+      await request.post(`/api/drones/${drone.id}/issues`, {
+        data: { title: 'Loose motor', description: 'Vibration', status: 'Open' }
+      });
+      await request.post(`/api/drones/${drone.id}/videos`, {
+        data: { title: 'First flight', url: 'https://example.com/video' }
+      });
+      await page.goto(`/drones/${drone.id}`);
+      await expect(page.getByRole('heading', { name: 'Details', level: 2 })).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('add-drone form with the components editor', async ({ page }) => {
+      await signInQuietly(page);
+      await page.goto('/drones/new');
+      await page.getByRole('button', { name: /^Digital/ }).click();
+      await expect(page.locator('app-components-editor')).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('add-drone form with validation errors', async ({ page }) => {
+      await signInQuietly(page);
+      await page.goto('/drones/new');
+      await page.getByRole('button', { name: 'Save drone' }).click();
+      await expect(page.locator('#nickname-error')).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('code scanner dialog', async ({ page }) => {
+      await signInQuietly(page);
+      await page.goto('/drones');
+      await page.getByRole('button', { name: 'Scan code' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Scan drone code' });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator('video')).toBeVisible();
+      await expectNoViolations(page);
+    });
+  });
+}
+
+for (const language of ['uk', 'es', 'ca']) {
+  test(`drone list in ${language} (contrast and labels do not depend on the language)`, async ({ page, request }) => {
+    await signInQuietly(page);
+    await createDroneViaApi(request, 'Digital');
+    await page.goto('/drones');
+    await page.locator('#language').selectOption(language);
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expectNoViolations(page);
+  });
+}
+
+test.describe('Keyboard and screen reader support', () => {
+  test.beforeEach(async ({ page }) => {
+    await signInQuietly(page);
+  });
+
+  test('every page has its own title, in the chosen language', async ({ page, request }) => {
+    const drone = await createDroneViaApi(request, 'Digital');
+
+    await page.goto('/drones');
+    await expect(page).toHaveTitle('Our drones – DroneAid Barcelona');
+    await page.goto('/drones/new');
+    await expect(page).toHaveTitle('Add a drone – DroneAid Barcelona');
+    await page.goto(`/drones/${drone.id}`);
+    await expect(page).toHaveTitle('Drone – DroneAid Barcelona');
+    await page.goto(`/drones/${drone.id}/edit`);
+    await expect(page).toHaveTitle('Edit drone – DroneAid Barcelona');
+
+    await page.goto('/drones');
+    await page.locator('#language').selectOption('es');
+    await expect(page).toHaveTitle('Nuestros drones – DroneAid Barcelona');
+  });
+
+  test('the skip link is the first stop and moves the focus to the page content', async ({ page }) => {
+    await page.goto('/drones');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('main')).toBeFocused();
+  });
+
+  test('the focus moves to the new page after a navigation', async ({ page }) => {
+    await page.goto('/drones');
+    await page.getByRole('link', { name: 'Add drone' }).click();
+    await expect(page).toHaveURL(/\/drones\/new$/);
+
+    await expect(page.locator('main')).toBeFocused();
+  });
+
+  test('a field error is announced with its field', async ({ page }) => {
+    await page.goto('/drones/new');
+    await page.getByRole('button', { name: 'Save drone' }).click();
+
+    const nickname = page.locator('#nickname');
+    await expect(nickname).toHaveAttribute('aria-invalid', 'true');
+    await expect(nickname).toHaveAttribute('aria-describedby', 'nickname-error');
+    await expect(page.locator('#nickname-error')).toBeVisible();
+  });
+
+  test('the scanner dialog keeps the focus inside and gives it back when it closes', async ({ page }) => {
+    await page.goto('/drones');
+    const opener = page.getByRole('button', { name: 'Scan code' });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Scan drone code' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    }
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Shift+Tab');
+      expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+});

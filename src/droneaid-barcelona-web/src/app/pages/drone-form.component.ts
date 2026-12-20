@@ -38,29 +38,29 @@ import {
           @if (prefixMode()) {
             <div class="code-input" [class.invalid]="invalid('code')">
               <span class="code-prefix" aria-hidden="true">{{ prefix }}</span>
-              <input id="code" class="da-input" [formControl]="codeNumber" inputmode="numeric" placeholder="0021" autocomplete="off" maxlength="7" [attr.aria-invalid]="invalid('code')" [attr.aria-label]="prefix + ' ' + i18n.t('form.code')" />
+              <input id="code" class="da-input" [formControl]="codeNumber" inputmode="numeric" placeholder="0021" autocomplete="off" maxlength="7" [attr.aria-invalid]="invalid('code')" [attr.aria-describedby]="invalid('code') ? 'code-error' : 'code-hint'" [attr.aria-label]="prefix + ' ' + i18n.t('form.code')" />
             </div>
           } @else {
-            <input id="code" class="da-input" formControlName="code" placeholder="DABCN0001" autocomplete="off" [attr.aria-invalid]="invalid('code')" />
+            <input id="code" class="da-input" formControlName="code" placeholder="DABCN0001" autocomplete="off" [attr.aria-invalid]="invalid('code')" [attr.aria-describedby]="invalid('code') ? 'code-error' : 'code-hint'" />
           }
           @if (invalid('code')) {
-            <span class="da-error">{{ i18n.t('form.codeError') }}</span>
+            <span id="code-error" class="da-error">{{ i18n.t('form.codeError') }}</span>
           } @else {
-            <span class="da-hint">{{ prefixMode() ? i18n.t('form.codePrefixHint', { code: previewCode() }) : i18n.t('form.codeHint') }}</span>
+            <span id="code-hint" class="da-hint">{{ prefixMode() ? i18n.t('form.codePrefixHint', { code: previewCode() }) : i18n.t('form.codeHint') }}</span>
           }
         </div>
 
         <div class="da-field">
           <label for="nickname">{{ i18n.t('form.nickname') }}</label>
-          <input id="nickname" class="da-input" formControlName="nickname" [placeholder]="i18n.t('form.nicknamePlaceholder')" autocomplete="off" [attr.aria-invalid]="invalid('nickname')" />
+          <input id="nickname" class="da-input" formControlName="nickname" [placeholder]="i18n.t('form.nicknamePlaceholder')" autocomplete="off" [attr.aria-invalid]="invalid('nickname')" [attr.aria-describedby]="invalid('nickname') ? 'nickname-error' : null" />
           @if (invalid('nickname')) {
-            <span class="da-error">{{ i18n.t('form.nicknameError') }}</span>
+            <span id="nickname-error" class="da-error">{{ i18n.t('form.nicknameError') }}</span>
           } @else if (duplicateNickname()) {
             <span class="da-hint warn-note">{{ i18n.t('form.nicknameDuplicate') }}</span>
           }
         </div>
 
-        <div class="da-field" role="group" aria-labelledby="type-label">
+        <div class="da-field" role="group" aria-labelledby="type-label" [attr.aria-describedby]="invalid('type') ? 'type-error' : null">
           <span id="type-label" class="da-label">{{ i18n.t('form.type') }}</span>
           <div class="type-pick">
             @for (item of types; track item) {
@@ -71,7 +71,7 @@ import {
             }
           </div>
           @if (invalid('type')) {
-            <span class="da-error">{{ i18n.t('form.typeError') }}</span>
+            <span id="type-error" class="da-error">{{ i18n.t('form.typeError') }}</span>
           }
         </div>
 
