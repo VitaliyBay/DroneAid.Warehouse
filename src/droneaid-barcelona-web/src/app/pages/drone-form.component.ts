@@ -52,11 +52,11 @@ import {
 
         <div class="da-field">
           <label for="nickname">{{ i18n.t('form.nickname') }}</label>
-          <input id="nickname" class="da-input" formControlName="nickname" [placeholder]="i18n.t('form.nicknamePlaceholder')" autocomplete="off" [attr.aria-invalid]="invalid('nickname')" [attr.aria-describedby]="invalid('nickname') ? 'nickname-error' : null" />
+          <input id="nickname" class="da-input" formControlName="nickname" [placeholder]="i18n.t('form.nicknamePlaceholder')" autocomplete="off" [attr.aria-invalid]="invalid('nickname')" [attr.aria-describedby]="invalid('nickname') ? 'nickname-error' : duplicateNickname() ? 'nickname-hint' : null" />
           @if (invalid('nickname')) {
             <span id="nickname-error" class="da-error">{{ i18n.t('form.nicknameError') }}</span>
           } @else if (duplicateNickname()) {
-            <span class="da-hint warn-note">{{ i18n.t('form.nicknameDuplicate') }}</span>
+            <span id="nickname-hint" class="da-hint warn-note">{{ i18n.t('form.nicknameDuplicate') }}</span>
           }
         </div>
 
