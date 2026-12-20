@@ -251,7 +251,10 @@ export class DroneDetailComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   readonly i18n = inject(I18nService);
   /** Only what the person may do is offered; the API refuses everything else anyway. */
-  readonly canEdit = inject(AuthService).can('drones.edit');
+  private readonly auth = inject(AuthService);
+  get canEdit(): boolean {
+    return this.auth.can('drones.edit');
+  }
 
   readonly collapsedCount = COLLAPSED_COMPONENTS;
   readonly statusClass = statusClass;

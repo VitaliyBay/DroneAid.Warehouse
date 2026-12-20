@@ -317,5 +317,9 @@ export const ca: Messages = {
   'permission.drones.edit': 'Afegir i modificar drons',
   'permission.stock.view': 'Veure el magatzem',
   'permission.stock.manage': 'Gestionar el magatzem',
-  'permission.users.manage': 'Gestionar comptes'
+  'permission.users.manage': 'Gestionar comptes',
+  'accounts.userNameError': 'Introdueix un nom d’usuari d’almenys 3 caràcters.',
+  'accounts.copyFailed': 'No s’ha pogut copiar la contrasenya. Selecciona-la i copia-la a mà.',
+  'error.user.superAdminOnly': 'Només un superadministrador pot fer això.',
+  'error.user.conflict': 'El compte s’ha canviat alhora. Recarrega i torna-ho a provar.'
 };

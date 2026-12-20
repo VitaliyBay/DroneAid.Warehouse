@@ -167,7 +167,10 @@ export class DronesListComponent {
   private readonly router = inject(Router);
   readonly i18n = inject(I18nService);
   /** Only what the person may do is offered; the API refuses everything else anyway. */
-  readonly canEdit = inject(AuthService).can('drones.edit');
+  private readonly auth = inject(AuthService);
+  get canEdit(): boolean {
+    return this.auth.can('drones.edit');
+  }
 
   readonly statuses = DRONE_STATUSES;
   readonly types = DRONE_TYPES;

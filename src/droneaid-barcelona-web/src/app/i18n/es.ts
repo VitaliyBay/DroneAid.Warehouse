@@ -317,5 +317,9 @@ export const es: Messages = {
   'permission.drones.edit': 'Añadir y modificar drones',
   'permission.stock.view': 'Ver el almacén',
   'permission.stock.manage': 'Gestionar el almacén',
-  'permission.users.manage': 'Gestionar cuentas'
+  'permission.users.manage': 'Gestionar cuentas',
+  'accounts.userNameError': 'Introduce un nombre de usuario de al menos 3 caracteres.',
+  'accounts.copyFailed': 'No se pudo copiar la contraseña. Selecciónala y cópiala a mano.',
+  'error.user.superAdminOnly': 'Solo un superadministrador puede hacer esto.',
+  'error.user.conflict': 'La cuenta se cambió al mismo tiempo. Recarga e inténtalo de nuevo.'
 };

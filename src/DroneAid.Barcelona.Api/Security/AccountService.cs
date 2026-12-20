@@ -7,6 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DroneAid.Barcelona.Api.Security;
 
+/// <summary>Who is making a change: the account, whether it is a super administrator, and what it may do.</summary>
+public sealed record AccountActor(Guid Id, bool IsSuperAdmin, IReadOnlySet<string> Permissions);
+
 public sealed record AccountResult<T>(T? Value, int Status, ApiError? Error)
 {
     public bool Succeeded => Error is null;
@@ -45,9 +48,17 @@ public sealed partial class AccountService(DroneAidDbContext database, TimeProvi
         return users.OrderBy(user => user.UserName, StringComparer.OrdinalIgnoreCase).Select(user => ToResponse(user, now)).ToList();
     }
 
+    /// <summary>Only a super administrator may create, promote, change or reset a super administrator.</summary>
+    private static AccountResult<T> SuperAdminOnly<T>() => AccountResult.Fail<T>(
+        StatusCodes.Status403Forbidden, "user.superAdminOnly", "Only a super administrator may do this.");
+
+    private static AccountResult<T> Conflict<T>() => AccountResult.Fail<T>(
+        StatusCodes.Status409Conflict, "user.conflict", "The account was changed at the same time. Reload and try again.");
+
     public async Task<AccountResult<UserWithTemporaryPasswordResponse>> CreateAsync(
-        Guid actorId, string userName, string role, CancellationToken cancellationToken)
+        AccountActor actor, string userName, string role, CancellationToken cancellationToken)
     {
+        var actorId = actor.Id;
         userName = userName.Trim();
         if (!UserNamePattern().IsMatch(userName))
         {
@@ -58,6 +69,11 @@ public sealed partial class AccountService(DroneAidDbContext database, TimeProvi
         if (!Roles.IsKnown(role))
         {
             return AccountResult.Fail<UserWithTemporaryPasswordResponse>(StatusCodes.Status400BadRequest, "user.roleInvalid", "That role does not exist.");
+        }
+
+        if (role == Roles.SuperAdmin && !actor.IsSuperAdmin)
+        {
+            return SuperAdminOnly<UserWithTemporaryPasswordResponse>();
         }
 
         var normalized = userName.ToUpperInvariant();
@@ -80,14 +96,25 @@ public sealed partial class AccountService(DroneAidDbContext database, TimeProvi
         };
         database.Users.Add(user);
         Audit(AuthAuditEventTypes.UserCreated, user.Id, actorId, $"role {role}");
-        await database.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Another request created the same name between the check and the insert (unique index).
+            return AccountResult.Fail<UserWithTemporaryPasswordResponse>(
+                StatusCodes.Status409Conflict, "user.exists", "An account with this user name already exists.");
+        }
+
         return AccountResult.Ok(
             new UserWithTemporaryPasswordResponse(ToResponse(user, clock.GetUtcNow()), temporary));
     }
 
     public async Task<AccountResult<UserResponse>> UpdateAsync(
-        Guid actorId, Guid id, UpdateUserRequest request, CancellationToken cancellationToken)
+        AccountActor actor, Guid id, UpdateUserRequest request, CancellationToken cancellationToken)
     {
+        var actorId = actor.Id;
         var user = await database.Users.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (user is null)
         {
@@ -97,6 +124,21 @@ public sealed partial class AccountService(DroneAidDbContext database, TimeProvi
         if (!Roles.IsKnown(request.Role))
         {
             return AccountResult.Fail<UserResponse>(StatusCodes.Status400BadRequest, "user.roleInvalid", "That role does not exist.");
+        }
+
+        if (!actor.IsSuperAdmin
+            && (user.Role == Roles.SuperAdmin
+                || request.Role == Roles.SuperAdmin
+                || request.ExtraPermissions.Any(permission => permission == Permissions.UsersManage || !actor.Permissions.Contains(permission))))
+        {
+            // A delegate with users.manage can neither touch a super administrator nor hand out more than they have.
+            return SuperAdminOnly<UserResponse>();
+        }
+
+        if (user.Id == actorId && (!request.IsActive || request.Role != user.Role))
+        {
+            return AccountResult.Fail<UserResponse>(
+                StatusCodes.Status409Conflict, "user.selfLockout", "You cannot deactivate or demote your own account.");
         }
 
         var extra = request.ExtraPermissions.Distinct(StringComparer.Ordinal).ToList();
@@ -121,18 +163,20 @@ public sealed partial class AccountService(DroneAidDbContext database, TimeProvi
         var losesSuperAdmin = user.Role == Roles.SuperAdmin && (request.Role != Roles.SuperAdmin || !request.IsActive);
         if (losesSuperAdmin)
         {
-            if (user.Id == actorId)
-            {
-                return AccountResult.Fail<UserResponse>(
-                    StatusCodes.Status409Conflict, "user.selfLockout", "You cannot deactivate or demote your own account.");
-            }
-
-            var others = await database.Users.CountAsync(
-                item => item.Id != user.Id && item.IsActive && item.Role == Roles.SuperAdmin, cancellationToken);
-            if (others == 0)
+            var others = await database.Users
+                .Where(item => item.Id != user.Id && item.IsActive && item.Role == Roles.SuperAdmin)
+                .ToListAsync(cancellationToken);
+            if (others.Count == 0)
             {
                 return AccountResult.Fail<UserResponse>(
                     StatusCodes.Status409Conflict, "user.lastSuperAdmin", "There must be at least one active super administrator.");
+            }
+
+            // Touch the remaining super administrators too: two administrators demoting each other at the same time
+            // then collide on the concurrency token instead of both succeeding and leaving none.
+            foreach (var other in others)
+            {
+                other.ConcurrencyStamp = Guid.NewGuid();
             }
         }
 
@@ -152,6 +196,11 @@ public sealed partial class AccountService(DroneAidDbContext database, TimeProvi
             changes.Add($"permissions +[{string.Join(",", extra.Order())}] -[{string.Join(",", removed.Order())}]");
         }
 
+        if (user.IsActive && !request.IsActive)
+        {
+            database.UserSessions.RemoveRange(await database.UserSessions.Where(session => session.UserId == user.Id).ToListAsync(cancellationToken));
+        }
+
         user.Role = request.Role;
         user.IsActive = request.IsActive;
         user.ExtraPermissions = extra;
@@ -162,18 +211,32 @@ public sealed partial class AccountService(DroneAidDbContext database, TimeProvi
             Audit(AuthAuditEventTypes.UserUpdated, user.Id, actorId, string.Join("; ", changes));
         }
 
-        await database.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict<UserResponse>();
+        }
+
         return AccountResult.Ok(ToResponse(user, clock.GetUtcNow()));
     }
 
     /// <summary>A new temporary password. It also unlocks the account and signs the person out everywhere.</summary>
     public async Task<AccountResult<UserWithTemporaryPasswordResponse>> ResetPasswordAsync(
-        Guid actorId, Guid id, CancellationToken cancellationToken)
+        AccountActor actor, Guid id, CancellationToken cancellationToken)
     {
+        var actorId = actor.Id;
         var user = await database.Users.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (user is null)
         {
             return AccountResult.Fail<UserWithTemporaryPasswordResponse>(StatusCodes.Status404NotFound, "user.notFound", "The account could not be found.");
+        }
+
+        if (user.Role == Roles.SuperAdmin && !actor.IsSuperAdmin)
+        {
+            return SuperAdminOnly<UserWithTemporaryPasswordResponse>();
         }
 
         if (user.Id == actorId)
@@ -188,7 +251,15 @@ public sealed partial class AccountService(DroneAidDbContext database, TimeProvi
         user.LockoutEndUtc = null;
         database.UserSessions.RemoveRange(await database.UserSessions.Where(session => session.UserId == user.Id).ToListAsync(cancellationToken));
         Audit(AuthAuditEventTypes.PasswordReset, user.Id, actorId, null);
-        await database.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict<UserWithTemporaryPasswordResponse>();
+        }
+
         return AccountResult.Ok(
             new UserWithTemporaryPasswordResponse(ToResponse(user, clock.GetUtcNow()), temporary));
     }

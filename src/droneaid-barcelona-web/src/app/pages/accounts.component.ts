@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, OnInit, signal, ChangeDetectionStrategy, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthService } from '../core/auth.service';
@@ -25,12 +26,12 @@ import { I18nService } from '../i18n/i18n.service';
         <h1>{{ i18n.t('accounts.title') }}</h1>
         <p class="page-sub">{{ i18n.t('accounts.intro') }}</p>
       </div>
-      <button type="button" class="da-btn da-btn-accent" (click)="startCreate()">＋ {{ i18n.t('accounts.add') }}</button>
+      <button type="button" class="da-btn da-btn-accent" [disabled]="!rolesLoaded()" (click)="startCreate()">＋ {{ i18n.t('accounts.add') }}</button>
     </div>
 
     @if (issued(); as secret) {
-      <section class="da-card secret" role="status" aria-labelledby="secret-title">
-        <h2 id="secret-title">{{ i18n.t('accounts.secretTitle', { name: secret.user.userName }) }}</h2>
+      <section class="da-card secret" role="alert" aria-labelledby="secret-title">
+        <h2 id="secret-title" #secretTitle tabindex="-1">{{ i18n.t('accounts.secretTitle', { name: secret.user.userName }) }}</h2>
         <p>{{ i18n.t('accounts.secretText') }}</p>
         <p class="secret-value"><code data-testid="temporary-password">{{ secret.temporaryPassword }}</code></p>
         <div class="secret-actions">
@@ -61,9 +62,12 @@ import { I18nService } from '../i18n/i18n.service';
             formControlName="userName"
             autocomplete="off"
             [attr.aria-invalid]="createForm.controls.userName.invalid && createForm.controls.userName.touched"
-            aria-describedby="new-userName-hint"
+            [attr.aria-describedby]="createForm.controls.userName.invalid && createForm.controls.userName.touched ? 'new-userName-hint new-userName-error' : 'new-userName-hint'"
           />
           <span id="new-userName-hint" class="da-hint">{{ i18n.t('accounts.userNameHint') }}</span>
+          @if (createForm.controls.userName.invalid && createForm.controls.userName.touched) {
+            <span id="new-userName-error" class="da-error">{{ i18n.t('accounts.userNameError') }}</span>
+          }
         </div>
         <div class="da-field">
           <label for="new-role">{{ i18n.t('accounts.role') }}</label>
@@ -118,6 +122,7 @@ import { I18nService } from '../i18n/i18n.service';
               type="button"
               class="da-btn da-btn-secondary da-btn-small"
               (click)="startEdit(account)"
+              [disabled]="!rolesLoaded()"
               [attr.aria-label]="i18n.t('accounts.editAria', { name: account.userName })"
             >
               ✎ {{ i18n.t('common.edit') }}
@@ -126,6 +131,7 @@ import { I18nService } from '../i18n/i18n.service';
               <button
                 type="button"
                 class="da-btn da-btn-ghost da-btn-small"
+                [disabled]="resetting()"
                 (click)="resetPassword(account)"
                 [attr.aria-label]="i18n.t('accounts.resetAria', { name: account.userName })"
               >
@@ -135,14 +141,13 @@ import { I18nService } from '../i18n/i18n.service';
           </div>
 
           @if (editing()?.id === account.id) {
-            <form class="editor" [formGroup]="editForm" (ngSubmit)="save(account)" novalidate>
+            <form class="editor" [formGroup]="editForm" (ngSubmit)="save(account)" novalidate [attr.aria-label]="i18n.t('accounts.editAria', { name: account.userName })">
               <div class="da-field">
                 <label [for]="'role-' + account.id">{{ i18n.t('accounts.role') }}</label>
                 <select
                   [id]="'role-' + account.id"
                   class="da-select"
                   formControlName="role"
-                  (change)="roleChanged()"
                 >
                   @for (info of roles(); track info.role) {
                     <option [value]="info.role">{{ i18n.t('role.' + info.role) }}</option>
@@ -205,6 +210,10 @@ export class AccountsComponent implements OnInit {
   readonly message = signal('');
   readonly error = signal('');
   readonly checked = signal<Set<Permission>>(new Set());
+  readonly rolesLoaded = signal(false);
+  readonly resetting = signal(false);
+  private readonly secretTitle = viewChild<ElementRef<HTMLElement>>('secretTitle');
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly createForm = this.fb.group({
     userName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
@@ -221,7 +230,17 @@ export class AccountsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.users.roles().subscribe((roles) => this.roles.set(roles));
+    // A new role starts from that role's own permissions again (no leftover exceptions).
+    this.editForm.controls.role.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((role) =>
+      this.checked.set(new Set(this.rolePermissions(role)))
+    );
+    this.users.roles().subscribe({
+      next: (roles) => {
+        this.roles.set(roles);
+        this.rolesLoaded.set(true);
+      },
+      error: (error: unknown) => this.error.set(this.i18n.error(error, 'accounts.loadFailed'))
+    });
     this.reload();
   }
 
@@ -247,6 +266,7 @@ export class AccountsComponent implements OnInit {
     this.createForm.reset({ userName: '', role: 'Mentor' });
     this.creating.set(true);
     this.clearNotices();
+    setTimeout(() => document.getElementById('new-userName')?.focus());
   }
 
   create(): void {
@@ -259,7 +279,7 @@ export class AccountsComponent implements OnInit {
     const { userName, role } = this.createForm.getRawValue();
     this.users.create(userName.trim(), role).subscribe({
       next: (result) => {
-        this.issued.set(result);
+        this.showSecret(result);
         this.creating.set(false);
         this.saving.set(false);
         this.reload();
@@ -270,15 +290,11 @@ export class AccountsComponent implements OnInit {
 
   startEdit(account: UserAccount): void {
     this.creating.set(false);
-    this.editForm.reset({ role: account.role, isActive: account.isActive });
+    this.editForm.reset({ role: account.role, isActive: account.isActive }, { emitEvent: false });
     this.checked.set(new Set(account.permissions));
+    setTimeout(() => document.getElementById('role-' + account.id)?.focus());
     this.editing.set(account);
     this.clearNotices();
-  }
-
-  /** A new role starts from that role's own permissions again (no leftover exceptions). */
-  roleChanged(): void {
-    this.checked.set(new Set(this.rolePermissions(this.editForm.controls.role.value)));
   }
 
   isChecked(permission: Permission): boolean {
@@ -330,17 +346,40 @@ export class AccountsComponent implements OnInit {
       return;
     }
     this.clearNotices();
+    this.resetting.set(true);
     this.users.resetPassword(account.id).subscribe({
       next: (result) => {
-        this.issued.set(result);
+        this.showSecret(result);
+        this.resetting.set(false);
         this.reload();
       },
-      error: (error: unknown) => this.fail(error)
+      error: (error: unknown) => {
+        this.resetting.set(false);
+        this.fail(error);
+      }
+    });
+  }
+
+  /** The temporary password is shown at the top: bring it into view and move the focus to it. */
+  private showSecret(result: UserWithTemporaryPassword): void {
+    this.issued.set(result);
+    setTimeout(() => {
+      const heading = this.secretTitle()?.nativeElement;
+      heading?.scrollIntoView({ block: 'center' });
+      heading?.focus({ preventScroll: true });
     });
   }
 
   copy(text: string): void {
-    void navigator.clipboard?.writeText(text).then(() => this.message.set(this.i18n.t('accounts.copied')));
+    const clipboard = navigator.clipboard as Clipboard | undefined;
+    if (!clipboard) {
+      this.error.set(this.i18n.t('accounts.copyFailed'));
+      return;
+    }
+    clipboard.writeText(text).then(
+      () => this.message.set(this.i18n.t('accounts.copied')),
+      () => this.error.set(this.i18n.t('accounts.copyFailed'))
+    );
   }
 
   private fail(error: unknown): void {

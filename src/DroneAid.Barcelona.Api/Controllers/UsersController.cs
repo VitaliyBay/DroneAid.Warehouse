@@ -10,9 +10,13 @@ namespace DroneAid.Barcelona.Api.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize(Policy = Permissions.UsersManage)]
+[ResponseCache(NoStore = true)] // answers can carry a temporary password
 public sealed class UsersController(AccountService accounts) : ControllerBase
 {
-    private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private AccountActor Actor => new(
+        Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
+        User.IsInRole(Roles.SuperAdmin),
+        User.FindAll(PermissionClaim.Type).Select(claim => claim.Value).ToHashSet(StringComparer.Ordinal));
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<UserResponse>>> List(CancellationToken cancellationToken) =>
@@ -26,16 +30,16 @@ public sealed class UsersController(AccountService accounts) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<UserWithTemporaryPasswordResponse>> Create(
         [FromBody] CreateUserRequest request, CancellationToken cancellationToken) =>
-        ToResult(await accounts.CreateAsync(ActorId, request.UserName, request.Role, cancellationToken), created: true);
+        ToResult(await accounts.CreateAsync(Actor, request.UserName, request.Role, cancellationToken), created: true);
 
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<UserResponse>> Update(
         Guid id, [FromBody] UpdateUserRequest request, CancellationToken cancellationToken) =>
-        ToResult(await accounts.UpdateAsync(ActorId, id, request, cancellationToken));
+        ToResult(await accounts.UpdateAsync(Actor, id, request, cancellationToken));
 
     [HttpPost("{id:guid}/reset-password")]
     public async Task<ActionResult<UserWithTemporaryPasswordResponse>> ResetPassword(Guid id, CancellationToken cancellationToken) =>
-        ToResult(await accounts.ResetPasswordAsync(ActorId, id, cancellationToken));
+        ToResult(await accounts.ResetPasswordAsync(Actor, id, cancellationToken));
 
     private ActionResult<T> ToResult<T>(AccountResult<T> result, bool created = false) =>
         result.Succeeded

@@ -271,7 +271,7 @@ export const uk: Messages = {
   'error.user.roleInvalid': 'Такої ролі немає.',
   'error.user.exists': 'Акаунт із таким іменем уже існує.',
   'error.user.notFound': 'Акаунт не знайдено.',
-  'error.user.permissionInvalid': 'Один із дозволів не існує.',
+  'error.user.permissionInvalid': 'Одного з дозволів не існує.',
   'error.user.selfLockout': 'Не можна деактивувати чи понизити власний акаунт.',
   'error.user.lastSuperAdmin': 'Має лишитися хоча б один активний суперадміністратор.',
   'error.user.selfReset': 'Свій пароль змінюйте на сторінці зміни пароля.',
@@ -284,7 +284,7 @@ export const uk: Messages = {
   'accounts.secretText': 'Передайте цей пароль людині зараз. Його показано лише раз, пізніше переглянути не можна. Під час першого входу людина має обрати власний пароль.',
   'accounts.copy': 'Копіювати',
   'accounts.copied': 'Скопійовано.',
-  'accounts.secretDone': 'Я передав(ла) пароль',
+  'accounts.secretDone': 'Пароль передано',
   'accounts.userName': 'Ім’я користувача',
   'accounts.userNameHint': 'Від 3 до 100 літер, цифр або символів . _ @ + -',
   'accounts.role': 'Роль',
@@ -317,5 +317,9 @@ export const uk: Messages = {
   'permission.drones.edit': 'Додавати й змінювати дрони',
   'permission.stock.view': 'Бачити склад',
   'permission.stock.manage': 'Керувати складом',
-  'permission.users.manage': 'Керувати акаунтами'
+  'permission.users.manage': 'Керувати акаунтами',
+  'accounts.userNameError': 'Введіть ім’я користувача щонайменше з 3 символів.',
+  'accounts.copyFailed': 'Не вдалося скопіювати пароль. Виділіть його й скопіюйте вручну.',
+  'error.user.superAdminOnly': 'Це може зробити лише суперадміністратор.',
+  'error.user.conflict': 'Акаунт було змінено одночасно. Оновіть сторінку й повторіть.'
 };

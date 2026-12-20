@@ -34,7 +34,11 @@ to one drone. Open question Q2 asked how rights are modelled.
   needs the current one, at least 12 characters, ends the account's other sessions and clears the flag. A reset by the
   administrator ends all sessions, clears a lockout and sets the flag again.
 - **Guard rails.** Nobody can deactivate or demote their own account or reset their own password through the accounts
-  screen, and the last active super administrator cannot be demoted or deactivated.
+  screen, and the last active super administrator cannot be demoted or deactivated (changing a super administrator
+  also touches the other ones' concurrency tokens, so two of them demoting each other at once cannot both succeed).
+  **Only a super administrator may create, promote, edit, deactivate or reset a super administrator**, and a person who
+  only holds `users.manage` as an exception can grant others only permissions they have themselves, never
+  `users.manage` (`403 user.superAdminOnly`). Deactivating an account removes its sessions.
 - **Audit.** Creating, changing and resetting accounts and changing one's own password are written to
   `auth_audit_events` with the account, the acting account and a short description (role and permission changes; never
   a password).

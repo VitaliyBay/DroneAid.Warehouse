@@ -319,7 +319,11 @@ export const en = {
   'permission.drones.edit': 'Add and change drones',
   'permission.stock.view': 'See the warehouse',
   'permission.stock.manage': 'Manage the warehouse',
-  'permission.users.manage': 'Manage accounts'
+  'permission.users.manage': 'Manage accounts',
+  'accounts.userNameError': 'Enter a user name of at least 3 characters.',
+  'accounts.copyFailed': 'The password could not be copied. Select it and copy it by hand.',
+  'error.user.superAdminOnly': 'Only a super administrator may do this.',
+  'error.user.conflict': 'The account was changed at the same time. Reload and try again.'
 };
 
 export type MessageKey = keyof typeof en;

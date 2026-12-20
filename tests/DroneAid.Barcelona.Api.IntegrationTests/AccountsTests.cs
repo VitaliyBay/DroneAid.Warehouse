@@ -114,7 +114,7 @@ public sealed class AccountsTests
     }
 
     [Fact]
-    public async Task Deactivating_an_account_stops_its_sessions_and_activating_it_again_restores_access()
+    public async Task Deactivating_an_account_ends_its_sessions_and_the_person_can_sign_in_again_once_it_is_activated()
     {
         using var factory = new ApiFactory();
         var admin = factory.CreateClient();
@@ -126,7 +126,8 @@ public sealed class AccountsTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await person.GetAsync("/api/drones")).StatusCode);
 
         await admin.PutAsJsonAsync($"/api/users/{id}", Update(Roles.Mentor));
-        Assert.Equal(HttpStatusCode.OK, (await person.GetAsync("/api/drones")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await person.GetAsync("/api/drones")).StatusCode); // the old session is gone
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(factory.CreateAnonymousClient(), "sleeper", "a-long-test-password")).StatusCode);
     }
 
     [Fact]
@@ -146,24 +147,18 @@ public sealed class AccountsTests
     }
 
     [Fact]
-    public async Task The_last_active_super_administrator_cannot_be_demoted_or_deactivated_by_someone_else()
+    public async Task A_super_administrator_may_demote_another_one_and_one_always_remains()
     {
         using var factory = new ApiFactory();
-        var onlyBoss = (await (await factory.CreateClient().GetAsync("/api/users")).ReadJsonAsync()).EnumerateArray()
-            .Single(user => user.GetProperty("userName").GetString() == TestAuth.AdminUserName).GetProperty("id").GetGuid();
-        // A mentor who was given users.manage as an extra permission.
-        await TestAuth.CreateUserAsync(factory.Services, "helper", Roles.Mentor, extraPermissions: [Permissions.UsersManage]);
-        var helper = factory.CreateAnonymousClient().WithSession(await TestAuth.StartSessionAsync(factory.Services, "helper"));
-
-        var demote = await helper.PutAsJsonAsync($"/api/users/{onlyBoss}", Update(Roles.Mentor));
-        var deactivate = await helper.PutAsJsonAsync($"/api/users/{onlyBoss}", Update(Roles.SuperAdmin, active: false));
-
-        Assert.Equal(HttpStatusCode.Conflict, demote.StatusCode);
-        Assert.Equal("user.lastSuperAdmin", (await demote.ReadJsonAsync()).GetProperty("code").GetString());
-        Assert.Equal(HttpStatusCode.Conflict, deactivate.StatusCode);
-
+        var firstId = await AdminIdAsync(factory);
         await TestAuth.CreateUserAsync(factory.Services, "second-boss", Roles.SuperAdmin);
-        Assert.Equal(HttpStatusCode.OK, (await helper.PutAsJsonAsync($"/api/users/{onlyBoss}", Update(Roles.Mentor))).StatusCode);
+        var second = factory.CreateAnonymousClient().WithSession(await TestAuth.StartSessionAsync(factory.Services, "second-boss"));
+
+        Assert.Equal(HttpStatusCode.OK, (await second.PutAsJsonAsync($"/api/users/{firstId}", Update(Roles.Mentor))).StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var database = scope.ServiceProvider.GetRequiredService<DroneAidDbContext>();
+        Assert.Equal(1, await database.Users.CountAsync(user => user.Role == Roles.SuperAdmin && user.IsActive));
     }
 
     [Fact]
@@ -269,5 +264,92 @@ public sealed class AccountsTests
 
         var names = roles.EnumerateArray().Select(role => role.GetProperty("role").GetString()).ToList();
         Assert.Equal([Roles.SuperAdmin, Roles.Mentor, Roles.MentorViewer], names);
+    }
+
+    private static async Task<HttpClient> DelegateAsync(ApiFactory factory)
+    {
+        await TestAuth.CreateUserAsync(factory.Services, "delegate", Roles.Mentor, extraPermissions: [Permissions.UsersManage]);
+        return factory.CreateAnonymousClient().WithSession(await TestAuth.StartSessionAsync(factory.Services, "delegate"));
+    }
+
+    private static async Task<Guid> AdminIdAsync(ApiFactory factory) =>
+        (await (await factory.CreateClient().GetAsync("/api/users")).ReadJsonAsync()).EnumerateArray()
+            .Single(user => user.GetProperty("userName").GetString() == TestAuth.AdminUserName).GetProperty("id").GetGuid();
+
+    [Fact]
+    public async Task A_delegate_with_users_manage_cannot_create_promote_edit_or_reset_a_super_administrator()
+    {
+        using var factory = new ApiFactory();
+        var helper = await DelegateAsync(factory);
+        var delegateId = (await (await helper.GetAsync("/api/users")).ReadJsonAsync()).EnumerateArray()
+            .Single(user => user.GetProperty("userName").GetString() == "delegate").GetProperty("id").GetGuid();
+        var adminId = await AdminIdAsync(factory);
+
+        var responses = new[]
+        {
+            await helper.PostAsJsonAsync("/api/users", new { userName = "sneaky", role = Roles.SuperAdmin }),
+            await helper.PutAsJsonAsync($"/api/users/{delegateId}", Update(Roles.SuperAdmin)),
+            await helper.PutAsJsonAsync($"/api/users/{adminId}", Update(Roles.Mentor)),
+            await helper.PutAsJsonAsync($"/api/users/{adminId}", Update(Roles.SuperAdmin, active: false)),
+            await helper.PostAsync($"/api/users/{adminId}/reset-password", null)
+        };
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode));
+        Assert.All(responses, response => Assert.Equal("user.superAdminOnly", response.ReadJsonAsync().GetAwaiter().GetResult().GetProperty("code").GetString()));
+    }
+
+    [Fact]
+    public async Task A_delegate_cannot_hand_out_permissions_it_does_not_have_nor_users_manage_and_cannot_lock_itself_out()
+    {
+        using var factory = new ApiFactory();
+        var helper = await DelegateAsync(factory);
+        var other = await TestAuth.CreateUserAsync(factory.Services, "other", Roles.MentorViewer);
+        var self = (await (await helper.GetAsync("/api/users")).ReadJsonAsync()).EnumerateArray()
+            .Single(user => user.GetProperty("userName").GetString() == "delegate").GetProperty("id").GetGuid();
+
+        var stock = await helper.PutAsJsonAsync($"/api/users/{other}", Update(Roles.MentorViewer, extra: [Permissions.StockManage]));
+        var users = await helper.PutAsJsonAsync($"/api/users/{other}", Update(Roles.MentorViewer, extra: [Permissions.UsersManage]));
+        var deactivate = await helper.PutAsJsonAsync($"/api/users/{self}", Update(Roles.Mentor, active: false, extra: [Permissions.UsersManage]));
+
+        Assert.Equal(HttpStatusCode.Forbidden, stock.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, users.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, deactivate.StatusCode); // it also tries to grant users.manage
+        var plain = await helper.PutAsJsonAsync($"/api/users/{self}", Update(Roles.Mentor, active: false));
+        Assert.Equal(HttpStatusCode.Conflict, plain.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await helper.PostAsJsonAsync("/api/users", new { userName = "fine", role = Roles.Mentor })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Two_super_administrators_demoting_each_other_at_once_never_leave_none()
+    {
+        for (var round = 0; round < 8; round++)
+        {
+            using var factory = new ApiFactory();
+            var first = await AdminIdAsync(factory);
+            var secondId = await TestAuth.CreateUserAsync(factory.Services, "second-boss", Roles.SuperAdmin);
+            var second = factory.CreateAnonymousClient().WithSession(await TestAuth.StartSessionAsync(factory.Services, "second-boss"));
+
+            await Task.WhenAll(
+                factory.CreateClient().PutAsJsonAsync($"/api/users/{secondId}", Update(Roles.Mentor)),
+                second.PutAsJsonAsync($"/api/users/{first}", Update(Roles.Mentor)));
+
+            using var scope = factory.Services.CreateScope();
+            var database = scope.ServiceProvider.GetRequiredService<DroneAidDbContext>();
+            Assert.True(await database.Users.CountAsync(user => user.Role == Roles.SuperAdmin && user.IsActive) >= 1);
+        }
+    }
+
+    [Fact]
+    public async Task Deactivating_an_account_removes_its_sessions_so_activating_it_again_does_not_revive_them()
+    {
+        using var factory = new ApiFactory();
+        var id = await TestAuth.CreateUserAsync(factory.Services, "revive", Roles.Mentor);
+        var person = factory.CreateAnonymousClient().WithSession(await TestAuth.StartSessionAsync(factory.Services, "revive"));
+        var admin = factory.CreateClient();
+
+        await admin.PutAsJsonAsync($"/api/users/{id}", Update(Roles.Mentor, active: false));
+        await admin.PutAsJsonAsync($"/api/users/{id}", Update(Roles.Mentor));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await person.GetAsync("/api/auth/me")).StatusCode);
     }
 }
