@@ -38,7 +38,7 @@ Spec: `features/drone-registry-mvp.md`.
 - [ ] Add Angular unit tests and browser end-to-end tests for the registry
   (unit tests exist for the scan code parsing; end-to-end tests
   now cover the registry; more Angular unit tests are still open). (#4)
-- [ ] Verify the registry on tablet, laptop, and desktop viewports (phone and
+- [x] Verify the registry on tablet, laptop, and desktop viewports (phone and
   one tablet-width pass done manually). Original item: verify the registry on phone, tablet, laptop, and desktop viewports. (#5)
 
 - [x] Add Ukrainian, Spanish, and Catalan support (`features/localization.md`).

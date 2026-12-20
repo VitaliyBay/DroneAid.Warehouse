@@ -60,8 +60,9 @@ What the suite covers:
   drone, photos without a code show a message, and Chrome's fake camera proves
   the live scanner starts. Real phone cameras are tested by hand (see below).
 - **Responsive and language:** no horizontal scrolling at phone, tablet, laptop,
-  and desktop widths; compact markers on phones and labelled callouts on wider
-  screens; language switching and persistence.
+  and desktop widths on the list, the detail page and the add-drone form with its
+  components editor; the status tiles fill one row on laptop and desktop (four
+  per row on tablet, two on phones); language switching and persistence.
 
 Rules for writing end-to-end tests:
 

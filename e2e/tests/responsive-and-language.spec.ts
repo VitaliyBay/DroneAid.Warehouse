@@ -3,10 +3,10 @@ import { expect, test } from '@playwright/test';
 import { createDroneViaApi, hasHorizontalScroll, signInQuietly } from './support';
 
 const VIEWPORTS = [
-  { name: 'phone', width: 375, height: 812, narrow: true },
-  { name: 'tablet', width: 768, height: 1024, narrow: false },
-  { name: 'laptop', width: 1366, height: 768, narrow: false },
-  { name: 'desktop', width: 1920, height: 1080, narrow: false }
+  { name: 'phone', width: 375, height: 812 },
+  { name: 'tablet', width: 768, height: 1024 },
+  { name: 'laptop', width: 1366, height: 768 },
+  { name: 'desktop', width: 1920, height: 1080 }
 ];
 
 test.describe('Responsive layout', () => {
@@ -26,16 +26,36 @@ test.describe('Responsive layout', () => {
     });
   }
 
-  test('the add-drone form fits a phone', async ({ page }) => {
-    await signInQuietly(page);
-    await page.setViewportSize({ width: 375, height: 812 });
+  for (const viewport of VIEWPORTS) {
+    test(`the add-drone form and components editor fit a ${viewport.name} (${viewport.width}px)`, async ({ page }) => {
+      await signInQuietly(page);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
-    await page.goto('/drones/new');
-    await page.getByRole('button', { name: /^Digital/ }).click();
+      await page.goto('/drones/new');
+      await page.getByRole('button', { name: /^Digital/ }).click();
 
-    await expect(page.locator('app-components-editor')).toBeVisible();
-    expect(await hasHorizontalScroll(page)).toBe(false);
-  });
+      await expect(page.locator('app-components-editor')).toBeVisible();
+      expect(await hasHorizontalScroll(page)).toBe(false);
+    });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    test(`the status tiles use the space of a ${viewport.name} (${viewport.width}px)`, async ({ page }) => {
+      await signInQuietly(page);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+      await page.goto('/drones');
+      const tiles = page.locator('.summary .stat');
+      await expect(tiles.first()).toBeVisible();
+
+      const tops = await tiles.evaluateAll((elements) =>
+        new Set(elements.map((element) => Math.round(element.getBoundingClientRect().top))).size
+      );
+      // Phone: two columns, tablet: four, laptop and desktop: all seven in a single row.
+      const expectedRows = viewport.width >= 1024 ? 1 : viewport.width >= 640 ? 2 : 4;
+      expect(tops).toBe(expectedRows);
+    });
+  }
 });
 
 test.describe('Language', () => {
