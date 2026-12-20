@@ -12,26 +12,30 @@ import { I18nService } from '../i18n/i18n.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section class="da-card" aria-labelledby="donor-links-title">
-      <h2 id="donor-links-title">
-        {{ i18n.t('donorLinks.title') }}
-        @if (!creating()) {
-          <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="startCreate()">＋ {{ i18n.t('donorLinks.add') }}</button>
-        }
-      </h2>
+      <h2 id="donor-links-title" tabindex="-1">{{ i18n.t('donorLinks.title') }}</h2>
+      @if (!creating()) {
+        <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="startCreate()"><span aria-hidden="true">＋ </span>{{ i18n.t('donorLinks.add') }}</button>
+      }
       <p class="da-hint">{{ i18n.t('donorLinks.hint') }}</p>
 
-      @if (message()) {
-        <p class="da-ok" role="status">{{ message() }}</p>
-      }
-      @if (error()) {
-        <p class="da-error" role="alert">{{ error() }}</p>
-      }
+      <div aria-live="polite">
+        @if (message()) {
+          <p class="da-ok">{{ message() }}</p>
+        }
+      </div>
+      <div role="alert">
+        @if (error()) {
+          <p class="da-error">{{ error() }}</p>
+        }
+      </div>
 
       @if (issued(); as secret) {
-        <div class="secret" role="alert">
+        <div class="secret">
           <h3 #secretTitle tabindex="-1">{{ i18n.t('donorLinks.secretTitle') }}</h3>
           <p>{{ i18n.t('donorLinks.secretText') }}</p>
+          <p class="secret-label">{{ i18n.t('donorLinks.linkLabel') }}</p>
           <p class="secret-value"><code data-testid="donor-link-url">{{ fullUrl(secret) }}</code></p>
+          <p class="secret-label">{{ i18n.t('donorLinks.passcodeLabel') }}</p>
           <p class="secret-value"><code data-testid="donor-passcode">{{ secret.passcode }}</code></p>
           <div class="secret-actions">
             <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="copy(fullUrl(secret))">{{ i18n.t('donorLinks.copyLink') }}</button>
@@ -45,12 +49,34 @@ import { I18nService } from '../i18n/i18n.service';
         <form class="editor" [formGroup]="createForm" (ngSubmit)="create()" novalidate [attr.aria-label]="i18n.t('donorLinks.add')">
           <div class="da-field">
             <label for="link-passcode">{{ i18n.t('donorLinks.passcode') }}</label>
-            <input id="link-passcode" class="da-input" formControlName="passcode" autocomplete="off" aria-describedby="link-passcode-hint" />
+            <input
+              id="link-passcode"
+              class="da-input"
+              formControlName="passcode"
+              autocomplete="off"
+              [attr.aria-invalid]="createForm.controls.passcode.invalid"
+              [attr.aria-describedby]="createForm.controls.passcode.invalid ? 'link-passcode-hint link-passcode-error' : 'link-passcode-hint'"
+            />
             <span id="link-passcode-hint" class="da-hint">{{ i18n.t('donorLinks.passcodeHint') }}</span>
+            @if (createForm.controls.passcode.invalid) {
+              <span id="link-passcode-error" class="da-error">{{ i18n.t('error.donor.passcodeTooShort', { minimum: 6 }) }}</span>
+            }
           </div>
           <div class="da-field">
             <label for="link-days">{{ i18n.t('donorLinks.validDays') }}</label>
-            <input id="link-days" class="da-input" type="number" min="1" max="365" formControlName="validDays" />
+            <input
+              id="link-days"
+              class="da-input"
+              type="number"
+              min="1"
+              max="365"
+              formControlName="validDays"
+              [attr.aria-invalid]="createForm.controls.validDays.invalid"
+              [attr.aria-describedby]="createForm.controls.validDays.invalid ? 'link-days-error' : null"
+            />
+            @if (createForm.controls.validDays.invalid) {
+              <span id="link-days-error" class="da-error">{{ i18n.t('donorLinks.validDaysError') }}</span>
+            }
           </div>
           <div class="editor-actions">
             <button type="button" class="da-btn da-btn-secondary da-btn-small" (click)="creating.set(false)">{{ i18n.t('common.cancel') }}</button>
@@ -63,8 +89,8 @@ import { I18nService } from '../i18n/i18n.service';
         @for (link of links(); track link.id) {
           <li>
             <div class="donor-link-head">
-              <span class="da-pill" [class.pill-warn]="link.status !== 'Active'">{{ i18n.t('donorLinks.status.' + link.status) }}</span>
-              <span class="da-hint">{{ i18n.t('donorLinks.expires', { when: i18n.date(link.expiresAtUtc) }) }}</span>
+              <span class="da-pill donor-pill" [class.pill-warn]="link.status !== 'Active'">{{ i18n.t('donorLinks.status.' + link.status) }}</span>
+              <span class="da-hint">{{ i18n.t('donorLinks.created', { when: i18n.date(link.createdAtUtc) }) }} · {{ i18n.t('donorLinks.expires', { when: i18n.date(link.expiresAtUtc) }) }}</span>
             </div>
             <div class="account-actions">
               @if (link.status !== 'Revoked') {
@@ -73,7 +99,7 @@ import { I18nService } from '../i18n/i18n.service';
                 <button type="button" class="da-btn da-btn-ghost da-btn-small" (click)="revoke(link)">{{ i18n.t('donorLinks.revoke') }}</button>
               }
             </div>
-            @if (passcodeFor()?.id === link.id) {
+            @if (passcodeFor()?.id === link.id && link.status !== 'Revoked') {
               <form class="editor" [formGroup]="passcodeForm" (ngSubmit)="savePasscode(link)" novalidate [attr.aria-label]="i18n.t('donorLinks.changePasscode')">
                 <div class="da-field">
                   <label [for]="'passcode-' + link.id">{{ i18n.t('donorLinks.newPasscode') }}</label>
@@ -108,7 +134,7 @@ export class DonorLinksComponent implements OnInit {
   readonly error = signal('');
 
   readonly createForm = this.fb.group({
-    passcode: ['', [Validators.maxLength(100)]],
+    passcode: ['', [Validators.maxLength(100), (control) => (control.value.trim() !== '' && control.value.trim().length < 6 ? { short: true } : null)]],
     validDays: [30, [Validators.required, Validators.min(1), Validators.max(365)]]
   });
   readonly passcodeForm = this.fb.group({ passcode: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(100)]] });
@@ -138,6 +164,7 @@ export class DonorLinksComponent implements OnInit {
   create(): void {
     if (this.createForm.invalid) {
       this.createForm.markAllAsTouched();
+      setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
     const { passcode, validDays } = this.createForm.getRawValue();
@@ -157,7 +184,7 @@ export class DonorLinksComponent implements OnInit {
 
   renew(link: DonorLink): void {
     this.notices();
-    this.donors.renew(link.id, null).subscribe({
+    this.donors.renew(link.id, 30).subscribe({
       next: () => {
         this.message.set(this.i18n.t('donorLinks.renewed'));
         this.reload();
@@ -174,7 +201,9 @@ export class DonorLinksComponent implements OnInit {
     this.donors.revoke(link.id).subscribe({
       next: () => {
         this.message.set(this.i18n.t('donorLinks.revoked'));
+        this.passcodeFor.set(null);
         this.reload();
+        setTimeout(() => document.getElementById('donor-links-title')?.focus());
       },
       error: (error: unknown) => this.fail(error)
     });
@@ -209,12 +238,12 @@ export class DonorLinksComponent implements OnInit {
   copy(text: string): void {
     const clipboard = navigator.clipboard as Clipboard | undefined;
     if (!clipboard) {
-      this.error.set(this.i18n.t('accounts.copyFailed'));
+      this.error.set(this.i18n.t('donorLinks.copyFailed'));
       return;
     }
     clipboard.writeText(text).then(
       () => this.message.set(this.i18n.t('accounts.copied')),
-      () => this.error.set(this.i18n.t('accounts.copyFailed'))
+      () => this.error.set(this.i18n.t('donorLinks.copyFailed'))
     );
   }
 

@@ -832,3 +832,29 @@ form.da-card.editor {
   gap: var(--da-space-2);
   margin-bottom: var(--da-space-2);
 }
+
+.donor-pill {
+  text-align: left;
+  white-space: normal;
+}
+
+.secret-label {
+  font-size: var(--da-text-sm);
+  font-weight: 700;
+  margin: var(--da-space-2) 0 0;
+}
+
+.donor-card {
+  .head-code {
+    color: var(--da-text-muted);
+    font: 700 var(--da-text-sm) var(--da-font-heading);
+    letter-spacing: 0.08em;
+  }
+
+  .head-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--da-space-2);
+    margin-block: var(--da-space-2) var(--da-space-4);
+  }
+}

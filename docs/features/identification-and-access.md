@@ -81,7 +81,7 @@ cleanup of old sessions and audit events (retention: [#25](https://github.com/Vi
 
 ## Roles and permissions (implemented, [ADR-0006](../decisions/0006-roles-and-permissions.md))
 
-Permissions are small and explicit: `drones.view`, `drones.edit`, `stock.view`, `stock.manage`, `users.manage`
+Permissions are small and explicit: `drones.view`, `drones.edit`, `stock.view`, `stock.manage`, `users.manage`,
 `donor-links.manage`; a **role is a set of permissions**; access is denied unless a
 permission grants it. Every endpoint declares the permission it needs. The roles:
 

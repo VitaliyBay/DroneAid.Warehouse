@@ -24,7 +24,8 @@ public static class DonorLinkStatus
 /// </summary>
 public sealed class DonorLinkService(DroneAidDbContext database, IOptions<AuthOptions> options, TimeProvider clock)
 {
-    private const int MaxAttempts = 25;
+    // A retry repeats the (expensive) passcode hash, so only a few are allowed.
+    private const int MaxAttempts = 3;
 
     // A real PBKDF2 hash to compare against when there is no usable link, so refusals take as long as real checks.
     private static readonly PasswordHash Decoy = PasswordHasher.CreateHash("decoy-passcode");
@@ -259,7 +260,7 @@ public sealed class DonorLinkService(DroneAidDbContext database, IOptions<AuthOp
     }
 
     /// <summary>The drone view for a donor session token, or null when the session or the link is no longer valid.</summary>
-    public async Task<DonorDroneResponse?> GetDroneAsync(string sessionToken, CancellationToken cancellationToken)
+    public async Task<DonorDroneResponse?> GetDroneAsync(string sessionToken, string linkToken, CancellationToken cancellationToken)
     {
         var hash = Hash(sessionToken);
         var session = await database.DonorSessions.AsNoTracking()
@@ -274,6 +275,12 @@ public sealed class DonorLinkService(DroneAidDbContext database, IOptions<AuthOp
         }
 
         var link = session.DonorLink;
+        // The page shows the link in its address: a session that belongs to another link must not answer for it.
+        if (link.TokenHash != Hash(linkToken))
+        {
+            return null;
+        }
+
         if (link.RevokedAtUtc is not null || link.ExpiresAtUtc <= now)
         {
             return null;

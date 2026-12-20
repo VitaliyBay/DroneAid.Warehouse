@@ -367,7 +367,12 @@ export const en = {
   'donorLinks.revokeConfirm': 'Revoke this link? The donor loses access at once.',
   'donorLinks.revoked': 'The link is revoked.',
   'donorLinks.none': 'No links yet.',
-  'donorLinks.failed': 'The change could not be saved. Try again.'
+  'donorLinks.failed': 'The change could not be saved. Try again.',
+  'donorLinks.linkLabel': 'Link',
+  'donorLinks.passcodeLabel': 'Passcode',
+  'donorLinks.validDaysError': 'Enter a whole number of days from 1 to 365.',
+  'donorLinks.copyFailed': 'It could not be copied. Select it and copy it by hand.',
+  'donorLinks.created': 'Created {when}'
 };
 
 export type MessageKey = keyof typeof en;

@@ -95,4 +95,36 @@ test.describe('Donor links', () => {
     }
     await donor.close();
   });
+
+  test('a donor with the cookie of one link must still enter the passcode of another link', async ({ request, browser }) => {
+    const droneA = await createDroneViaApi(request, 'Digital', 'Drone A');
+    const droneB = await createDroneViaApi(request, 'Analog', 'Drone B');
+    const a = (await (await request.post(`/api/drones/${droneA.id}/donor-links`, { data: { passcode: 'passcode-a1' } })).json()) as { path: string };
+    const b = (await (await request.post(`/api/drones/${droneB.id}/donor-links`, { data: { passcode: 'passcode-b1' } })).json()) as { path: string };
+
+    const donor = await browser.newContext({ storageState: SIGNED_OUT });
+    const view = await donor.newPage();
+    await view.goto(a.path);
+    await view.getByLabel('Passcode').fill('passcode-a1');
+    await view.getByRole('button', { name: 'Open' }).click();
+    await expect(view.getByRole('heading', { name: 'Drone A', level: 1 })).toBeVisible();
+
+    await view.goto(b.path);
+    await expect(view.getByRole('heading', { name: 'See your drone' })).toBeVisible();
+    await view.getByLabel('Passcode').fill('passcode-b1');
+    await view.getByRole('button', { name: 'Open' }).click();
+    await expect(view.getByRole('heading', { name: 'Drone B', level: 1 })).toBeVisible();
+    await donor.close();
+  });
+
+  test('a signed-in staff member who opens a donor link gets the donor page without the staff menu', async ({ page, request }) => {
+    const drone = await createDroneViaApi(request, 'Digital', 'Staff view');
+    const created = (await (await request.post(`/api/drones/${drone.id}/donor-links`, { data: { passcode: 'staff-pass-1' } })).json()) as { path: string };
+
+    await page.goto(created.path);
+
+    await expect(page.getByRole('heading', { name: 'See your drone' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+    await expect(page.locator('#language')).toHaveCount(1);
+  });
 });

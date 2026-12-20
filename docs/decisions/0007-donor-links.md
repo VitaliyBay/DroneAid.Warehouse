@@ -27,7 +27,7 @@ Q2). Mentors hand donors the access.
 - **One refusal:** a wrong passcode, an unknown, expired, revoked or blocked link all answer `401 donor.invalid` with the
   same body (a decoy hash keeps the timing alike). 5 wrong passcodes block that link for 15 minutes, even for the
   right passcode; a new passcode lifts the block. Donor checks share one global rate limit (30 a minute,
-  `429 auth.rateLimited`); per-IP limits are [#82](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/82).
+  `429 auth.rateLimited`; one shared bucket, so a flood can keep donors out for a minute); per-IP limits are [#82](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/82).
 - **Permission:** the new `donor-links.manage` (mentor and super administrator; not the view-only mentor) guards the
   link endpoints (`api/drones/{id}/donor-links`, `api/donor-links/{id}/…`). A mentor who may not see a drone's links
   cannot create them.
@@ -40,4 +40,13 @@ Q2). Mentors hand donors the access.
 - Anyone holding both the link and the passcode sees the drone until the link expires or is revoked; the 2-hour
   session limits a stolen cookie, not a shared passcode. Revoke and re-passcode are immediate.
 - A donor cannot recover a lost link: the mentor creates a new one (the token is not stored in a readable form).
+- `GET /api/donor/drone` also needs the link's token in the header `X-Donor-Link`: a session answers only for the link
+  it was made for, so opening link B with a cookie from link A shows the passcode form, not drone A.
+- The refusals are alike but not perfectly: an active link with a wrong passcode also writes the counter, so its answer
+  is a few milliseconds slower than for an unknown link (the passcode hash costs ~100 ms either way). A request that
+  is malformed (empty or over-long token or passcode) gets the generic `400`, not `donor.invalid`.
+- The token stays in the address bar and the browser history (the page needs it to reload); the web server's access
+  log records the path too. Keep access logs short-lived.
+- A passcode check retries at most 3 times on a counter conflict (each retry repeats the hash); under heavy contention
+  a wrong guess may then go uncounted.
 - Old donor sessions and links are not cleaned up yet (retention: [#25](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/25)).

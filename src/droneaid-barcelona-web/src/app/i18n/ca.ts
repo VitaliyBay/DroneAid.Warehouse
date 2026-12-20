@@ -365,5 +365,10 @@ export const ca: Messages = {
   'donorLinks.revokeConfirm': 'Vols revocar aquest enllaç? El donant perd l’accés de seguida.',
   'donorLinks.revoked': 'L’enllaç s’ha revocat.',
   'donorLinks.none': 'Encara no hi ha enllaços.',
-  'donorLinks.failed': 'No s’ha pogut desar el canvi. Torna-ho a provar.'
+  'donorLinks.failed': 'No s’ha pogut desar el canvi. Torna-ho a provar.',
+  'donorLinks.linkLabel': 'Enllaç',
+  'donorLinks.passcodeLabel': 'Codi d’accés',
+  'donorLinks.validDaysError': 'Introdueix un nombre enter de dies d’1 a 365.',
+  'donorLinks.copyFailed': 'No s’ha pogut copiar. Selecciona-ho i copia-ho a mà.',
+  'donorLinks.created': 'Creat el {when}'
 };

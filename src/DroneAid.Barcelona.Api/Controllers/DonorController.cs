@@ -41,7 +41,8 @@ public sealed class DonorController(DonorLinkService links, DonorSessionCookie c
             return Unauthorized(Invalid.ToBody());
         }
 
-        var drone = await links.GetDroneAsync(token, cancellationToken);
+        var linkToken = Request.Headers["X-Donor-Link"].ToString();
+        var drone = string.IsNullOrEmpty(linkToken) ? null : await links.GetDroneAsync(token, linkToken, cancellationToken);
         return drone is null ? Unauthorized(Invalid.ToBody()) : Ok(drone);
     }
 

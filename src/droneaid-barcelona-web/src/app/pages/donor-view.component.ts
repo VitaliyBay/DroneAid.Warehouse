@@ -9,7 +9,7 @@ import { LanguageSwitcherComponent } from '../i18n/language-switcher.component';
 
 /**
  * What a donor sees: one drone, opened with a link and a passcode. No account, no app bar, no way to anything else.
- * The token in the address is read once and never shown again; the browser keeps only the donor cookie.
+ * The page works only for the link in its address: a cookie from another link is not used.
  */
 @Component({
   selector: 'app-donor-view',
@@ -26,9 +26,9 @@ import { LanguageSwitcherComponent } from '../i18n/language-switcher.component';
         <section class="da-card donor-card" aria-labelledby="donor-title">
           <p class="da-eyebrow">{{ i18n.t('donor.eyebrow') }}</p>
           <div class="head-code">{{ d.code }}</div>
-          <h1 id="donor-title">{{ d.nickname }}</h1>
+          <h1 id="donor-title" tabindex="-1">{{ d.nickname }}</h1>
           <div class="head-row">
-            <span class="da-status" [class]="'da-status ' + statusClass(d.status)">{{ i18n.t('status.' + d.status) }}</span>
+            <span [class]="'da-status ' + statusClass(d.status)">{{ i18n.t('status.' + d.status) }}</span>
             <span class="da-pill head-pill">{{ i18n.t('type.' + d.type) }}</span>
             <span class="da-pill head-pill">{{ i18n.t('donor.statusSince', { when: i18n.date(d.statusChangedAtUtc) }) }}</span>
           </div>
@@ -77,7 +77,7 @@ import { LanguageSwitcherComponent } from '../i18n/language-switcher.component';
       } @else {
         <form class="da-card donor-card narrow-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <p class="da-eyebrow">{{ i18n.t('donor.eyebrow') }}</p>
-          <h1>{{ i18n.t('donor.title') }}</h1>
+          <h1 tabindex="-1">{{ i18n.t('donor.title') }}</h1>
           <p class="da-hint">{{ i18n.t('donor.hint') }}</p>
           <div class="da-field">
             <label for="passcode">{{ i18n.t('donor.passcode') }}</label>
@@ -121,10 +121,11 @@ export class DonorViewComponent implements OnInit {
   ngOnInit(): void {
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
     // A donor who already entered the passcode (and reloads the page) goes straight to the drone.
-    this.donors.drone().subscribe({
+    this.donors.drone(this.token).subscribe({
       next: (drone) => {
         this.drone.set(drone);
         this.checking.set(false);
+        this.focusHeading();
       },
       error: () => this.checking.set(false)
     });
@@ -139,10 +140,11 @@ export class DonorViewComponent implements OnInit {
     this.error.set('');
     this.donors.access(this.token, this.form.getRawValue().passcode).subscribe({
       next: () =>
-        this.donors.drone().subscribe({
+        this.donors.drone(this.token).subscribe({
           next: (drone) => {
             this.drone.set(drone);
             this.submitting.set(false);
+            this.focusHeading();
           },
           error: (error: unknown) => this.fail(error)
         }),
@@ -151,8 +153,17 @@ export class DonorViewComponent implements OnInit {
   }
 
   leave(): void {
-    this.donors.leave().subscribe({ complete: () => this.drone.set(null), error: () => this.drone.set(null) });
+    const done = (): void => {
+      this.drone.set(null);
+      setTimeout(() => document.getElementById('passcode')?.focus());
+    };
+    this.donors.leave().subscribe({ complete: done, error: done });
     this.form.reset();
+  }
+
+  /** The form or the card that had the focus is gone: put it on the new heading. */
+  private focusHeading(): void {
+    setTimeout(() => document.querySelector<HTMLElement>('.donor-card h1')?.focus());
   }
 
   host(url: string): string {

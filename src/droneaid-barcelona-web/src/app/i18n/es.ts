@@ -365,5 +365,10 @@ export const es: Messages = {
   'donorLinks.revokeConfirm': '¿Revocar este enlace? El donante pierde el acceso de inmediato.',
   'donorLinks.revoked': 'El enlace se ha revocado.',
   'donorLinks.none': 'Aún no hay enlaces.',
-  'donorLinks.failed': 'No se pudo guardar el cambio. Inténtalo de nuevo.'
+  'donorLinks.failed': 'No se pudo guardar el cambio. Inténtalo de nuevo.',
+  'donorLinks.linkLabel': 'Enlace',
+  'donorLinks.passcodeLabel': 'Código de acceso',
+  'donorLinks.validDaysError': 'Introduce un número entero de días de 1 a 365.',
+  'donorLinks.copyFailed': 'No se pudo copiar. Selecciónalo y cópialo a mano.',
+  'donorLinks.created': 'Creado el {when}'
 };

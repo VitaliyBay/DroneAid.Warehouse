@@ -32,6 +32,13 @@ public sealed class DonorLinksTests
         return new Link(body.GetProperty("link").GetProperty("id").GetGuid(), path["/donor/".Length..], body.GetProperty("passcode").GetString()!);
     }
 
+    private static HttpRequestMessage WithLink(Link link, string url)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("X-Donor-Link", link.Token);
+        return request;
+    }
+
     private static Task<HttpResponseMessage> AccessAsync(HttpClient client, string token, string passcode) =>
         client.PostAsJsonAsync("/api/donor/access", new { token, passcode });
 
@@ -80,7 +87,7 @@ public sealed class DonorLinksTests
         var link = await CreateLinkAsync(staff, drone);
         var donor = await DonorBrowserAsync(factory, link);
 
-        var response = await donor.GetAsync("/api/donor/drone");
+        var response = await donor.SendAsync(WithLink(link, "/api/donor/drone"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var text = await response.Content.ReadAsStringAsync();
@@ -176,7 +183,7 @@ public sealed class DonorLinksTests
         var change = await staff.PutAsJsonAsync($"/api/donor-links/{link.Id}/passcode", new { passcode = "a-new-passcode" });
 
         Assert.Equal(HttpStatusCode.OK, change.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await open.GetAsync("/api/donor/drone")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await open.SendAsync(WithLink(link, "/api/donor/drone"))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await AccessAsync(other, link.Token, link.Passcode)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await AccessAsync(other, link.Token, "a-new-passcode")).StatusCode);
         var tooShort = await staff.PutAsJsonAsync($"/api/donor-links/{link.Id}/passcode", new { passcode = "123" });
@@ -193,7 +200,7 @@ public sealed class DonorLinksTests
 
         Assert.Equal(HttpStatusCode.OK, (await staff.PostAsync($"/api/donor-links/{link.Id}/revoke", null)).StatusCode);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await donor.GetAsync("/api/donor/drone")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await donor.SendAsync(WithLink(link, "/api/donor/drone"))).StatusCode);
         var renew = await staff.PostAsJsonAsync($"/api/donor-links/{link.Id}/renew", new { });
         Assert.Equal(HttpStatusCode.Conflict, renew.StatusCode);
         Assert.Equal("donor.linkRevoked", (await renew.ReadJsonAsync()).GetProperty("code").GetString());
@@ -226,9 +233,9 @@ public sealed class DonorLinksTests
         var donor = await DonorBrowserAsync(factory, link);
 
         clock.Advance(TimeSpan.FromMinutes(110));
-        Assert.Equal(HttpStatusCode.OK, (await donor.GetAsync("/api/donor/drone")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await donor.SendAsync(WithLink(link, "/api/donor/drone"))).StatusCode);
         clock.Advance(TimeSpan.FromMinutes(11));
-        Assert.Equal(HttpStatusCode.Unauthorized, (await donor.GetAsync("/api/donor/drone")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await donor.SendAsync(WithLink(link, "/api/donor/drone"))).StatusCode);
     }
 
     [Fact]
@@ -246,7 +253,7 @@ public sealed class DonorLinksTests
             Assert.Equal(HttpStatusCode.Unauthorized, (await donor.GetAsync(url)).StatusCode);
         }
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await staff.GetAsync("/api/donor/drone")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await staff.SendAsync(WithLink(link, "/api/donor/drone"))).StatusCode);
         Assert.StartsWith("da_donor=", donorCookie, StringComparison.Ordinal);
     }
 
@@ -260,7 +267,21 @@ public sealed class DonorLinksTests
 
         Assert.Equal(HttpStatusCode.NoContent, (await donor.PostAsync("/api/donor/logout", null)).StatusCode);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await donor.GetAsync("/api/donor/drone")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await donor.SendAsync(WithLink(link, "/api/donor/drone"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_session_answers_only_for_the_link_it_was_made_for()
+    {
+        using var factory = new ApiFactory();
+        var staff = factory.CreateClient();
+        var linkA = await CreateLinkAsync(staff, await CreateDroneAsync(staff, "DON-A", "Drone A"));
+        var linkB = await CreateLinkAsync(staff, await CreateDroneAsync(staff, "DON-B", "Drone B"));
+        var donor = await DonorBrowserAsync(factory, linkA);
+
+        Assert.Equal(HttpStatusCode.OK, (await donor.SendAsync(WithLink(linkA, "/api/donor/drone"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await donor.SendAsync(WithLink(linkB, "/api/donor/drone"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await donor.GetAsync("/api/donor/drone")).StatusCode); // no link named
     }
 
     [Fact]

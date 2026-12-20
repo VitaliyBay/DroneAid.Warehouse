@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -35,8 +35,9 @@ export class DonorService {
     return this.http.post<void>('/api/donor/access', { token, passcode });
   }
 
-  drone(): Observable<DonorDrone> {
-    return this.http.get<DonorDrone>('/api/donor/drone');
+  /** The drone of the donor session, but only when that session belongs to the link in the address. */
+  drone(token: string): Observable<DonorDrone> {
+    return this.http.get<DonorDrone>('/api/donor/drone', { headers: new HttpHeaders({ 'X-Donor-Link': token }) });
   }
 
   leave(): Observable<void> {
