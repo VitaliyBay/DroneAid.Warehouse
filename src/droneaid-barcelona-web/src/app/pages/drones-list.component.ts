@@ -4,6 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, of, startWith, Subject, switchMap, tap } from 'rxjs';
 
+import { AuthService } from '../core/auth.service';
 import { DroneService } from '../core/drone.service';
 import {
   DRONE_STATUSES,
@@ -33,7 +34,9 @@ import { CodeScannerComponent } from '../shared/code-scanner.component';
           <p class="page-sub">{{ i18n.plural('list.count', s.total) }}</p>
         }
       </div>
-      <a class="da-btn da-btn-accent" routerLink="/drones/new">＋ {{ i18n.t('list.add') }}</a>
+      @if (canEdit) {
+        <a class="da-btn da-btn-accent" routerLink="/drones/new">＋ {{ i18n.t('list.add') }}</a>
+      }
     </div>
 
     @if (summary(); as s) {
@@ -103,7 +106,7 @@ import { CodeScannerComponent } from '../shared/code-scanner.component';
     @if (scanNotice(); as notice) {
       <div class="scan-notice" role="status">
         <span [class.da-error]="notice.kind !== 'looking'">{{ notice.text }}</span>
-        @if (notice.kind === 'notFound') {
+        @if (notice.kind === 'notFound' && canEdit) {
           <a class="da-btn da-btn-accent da-btn-small" routerLink="/drones/new" [queryParams]="{ code: notice.code }">＋ {{ i18n.t('scan.addWithCode') }}</a>
         }
         <button type="button" class="da-btn da-btn-ghost da-btn-small" (click)="scanNotice.set(null)">{{ i18n.t('scan.close') }}</button>
@@ -125,7 +128,9 @@ import { CodeScannerComponent } from '../shared/code-scanner.component';
         } @else {
           <h3>{{ i18n.t('list.emptyTitle') }}</h3>
           <p>{{ i18n.t('list.emptyText') }}</p>
-          <a class="da-btn da-btn-accent" routerLink="/drones/new">＋ {{ i18n.t('list.add') }}</a>
+          @if (canEdit) {
+            <a class="da-btn da-btn-accent" routerLink="/drones/new">＋ {{ i18n.t('list.add') }}</a>
+          }
         }
       </div>
     } @else {
@@ -161,6 +166,11 @@ export class DronesListComponent {
   private readonly service = inject(DroneService);
   private readonly router = inject(Router);
   readonly i18n = inject(I18nService);
+  /** Only what the person may do is offered; the API refuses everything else anyway. */
+  private readonly auth = inject(AuthService);
+  get canEdit(): boolean {
+    return this.auth.can('drones.edit');
+  }
 
   readonly statuses = DRONE_STATUSES;
   readonly types = DRONE_TYPES;

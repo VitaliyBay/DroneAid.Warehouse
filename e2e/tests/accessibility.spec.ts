@@ -95,6 +95,24 @@ for (const viewport of VIEWPORTS) {
       await expect(dialog.locator('video')).toBeVisible();
       await expectNoViolations(page);
     });
+
+    test('accounts with the editor and a temporary password open', async ({ page }) => {
+      await page.goto('/accounts');
+      await page.getByRole('button', { name: 'Add an account' }).click();
+      await page.locator('#new-userName').fill(`axe-${Date.now().toString(36)}`);
+      await page.getByRole('button', { name: 'Create account' }).click();
+      await expect(page.getByTestId('temporary-password')).toBeVisible();
+      await page.getByRole('button', { name: /^Edit the account / }).first().click();
+      await expect(page.getByRole('group', { name: 'Permissions' })).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('change password with a field error', async ({ page }) => {
+      await page.goto('/change-password');
+      await page.getByRole('button', { name: 'Change password' }).last().click();
+      await expect(page.locator('#currentPassword-error')).toBeVisible();
+      await expectNoViolations(page);
+    });
   });
 }
 

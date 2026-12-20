@@ -44,6 +44,9 @@ public sealed class DroneAidDbContext(DbContextOptions<DroneAidDbContext> option
         // The SQL default is for rows that existed before the column; EF always sends the value itself.
         user.Property(item => item.IsActive).HasDefaultValueSql("true").ValueGeneratedNever();
         user.Property(item => item.ConcurrencyStamp).IsConcurrencyToken();
+        user.Property(item => item.MustChangePassword).HasDefaultValueSql("false").ValueGeneratedNever();
+        user.Property(item => item.ExtraPermissions).HasDefaultValueSql("'{}'");
+        user.Property(item => item.RemovedPermissions).HasDefaultValueSql("'{}'");
 
         var session = modelBuilder.Entity<UserSession>();
         session.ToTable("user_sessions");
@@ -57,6 +60,7 @@ public sealed class DroneAidDbContext(DbContextOptions<DroneAidDbContext> option
         authEvent.ToTable("auth_audit_events");
         authEvent.HasKey(item => item.Id);
         authEvent.Property(item => item.Type).HasMaxLength(50).IsRequired();
+        authEvent.Property(item => item.Detail).HasMaxLength(500);
         authEvent.HasIndex(item => item.AtUtc);
 
         var componentType = modelBuilder.Entity<ComponentType>();

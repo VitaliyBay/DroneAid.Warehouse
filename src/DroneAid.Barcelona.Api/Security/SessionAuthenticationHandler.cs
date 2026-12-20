@@ -32,13 +32,21 @@ public sealed class SessionAuthenticationHandler(
             return AuthenticateResult.NoResult(); // a stale cookie is the same as none
         }
 
-        var identity = new ClaimsIdentity(
-            [
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.UserName),
-                new Claim(ClaimTypes.Role, user.Role)
-            ],
-            SessionAuthentication.Scheme);
+        // Read from the database on every request, so a change of role or permissions takes effect at once.
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Name, user.UserName),
+            new(ClaimTypes.Role, user.Role)
+        };
+        claims.AddRange(Roles.Effective(user.Role, user.ExtraPermissions, user.RemovedPermissions)
+            .Select(permission => new Claim(PermissionClaim.Type, permission)));
+        if (user.MustChangePassword)
+        {
+            claims.Add(new Claim(PermissionClaim.PasswordChangePending, "true"));
+        }
+
+        var identity = new ClaimsIdentity(claims, SessionAuthentication.Scheme);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SessionAuthentication.Scheme));
     }
 
@@ -51,6 +59,10 @@ public sealed class SessionAuthenticationHandler(
     protected override async Task HandleForbiddenAsync(AuthenticationProperties properties)
     {
         Response.StatusCode = StatusCodes.Status403Forbidden;
-        await Response.WriteAsJsonAsync(new ApiError("auth.forbidden", "You do not have access to this.").ToBody());
+        var mustChange = Context.User.HasClaim(claim => claim.Type == PermissionClaim.PasswordChangePending);
+        var error = mustChange
+            ? new ApiError("auth.passwordChangeRequired", "Change your temporary password to continue.")
+            : new ApiError("auth.forbidden", "You do not have access to this.");
+        await Response.WriteAsJsonAsync(error.ToBody());
     }
 }

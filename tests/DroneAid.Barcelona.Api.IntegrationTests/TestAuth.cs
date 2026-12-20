@@ -32,6 +32,35 @@ public static class TestAuth
         return await scope.ServiceProvider.GetRequiredService<SessionService>().CreateAsync(user, CancellationToken.None);
     }
 
+    /// <summary>Adds an account straight to the database (not through the API) and returns its id.</summary>
+    public static async Task<Guid> CreateUserAsync(
+        IServiceProvider services,
+        string userName,
+        string role,
+        string password = "a-long-test-password",
+        bool mustChangePassword = false,
+        IEnumerable<string>? extraPermissions = null,
+        IEnumerable<string>? removedPermissions = null)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<DroneAidDbContext>();
+        var hash = PasswordHasher.CreateHash(password);
+        var user = new Api.Models.AppUser
+        {
+            UserName = userName,
+            NormalizedUserName = userName.ToUpperInvariant(),
+            PasswordHash = hash.Hash,
+            PasswordSalt = hash.Salt,
+            Role = role,
+            MustChangePassword = mustChangePassword,
+            ExtraPermissions = [.. extraPermissions ?? []],
+            RemovedPermissions = [.. removedPermissions ?? []]
+        };
+        database.Users.Add(user);
+        await database.SaveChangesAsync();
+        return user.Id;
+    }
+
     /// <summary>Makes a client look like a browser that is signed in with this token.</summary>
     public static HttpClient WithSession(this HttpClient client, string token)
     {

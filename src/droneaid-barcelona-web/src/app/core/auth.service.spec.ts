@@ -4,7 +4,16 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 
 import { apiInterceptor } from './api.interceptor';
-import { AuthService, authGuard } from './auth.service';
+import { AuthService, authGuard, permissionGuard, signedInGuard } from './auth.service';
+import { LoginResponse, Permission } from './models';
+
+const ALL: Permission[] = ['drones.view', 'drones.edit', 'stock.view', 'stock.manage', 'users.manage'];
+const person = (permissions: Permission[], mustChangePassword = false): LoginResponse => ({
+  userName: 'mentor',
+  role: 'Mentor',
+  permissions,
+  mustChangePassword
+});
 
 describe('AuthService', () => {
   function create(): { auth: AuthService; http: HttpTestingController } {
@@ -21,7 +30,7 @@ describe('AuthService', () => {
   it('keeps nothing about the session in the browser storage', () => {
     const { auth, http } = create();
     auth.login('mentor', 'secret').subscribe();
-    http.expectOne('/api/auth/login').flush({ userName: 'mentor', role: 'Administrator' });
+    http.expectOne('/api/auth/login').flush({ userName: 'mentor', role: 'SuperAdmin', permissions: [...ALL], mustChangePassword: false });
 
     expect(auth.user()?.userName).toBe('mentor');
     expect(sessionStorage.length).toBe(0);
@@ -36,7 +45,7 @@ describe('AuthService', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ userName: 'mentor', password: 'secret' });
     expect(request.request.headers.get('X-Requested-With')).toBe('DroneAid');
-    request.flush({ userName: 'mentor', role: 'Administrator' });
+    request.flush({ userName: 'mentor', role: 'SuperAdmin', permissions: [...ALL], mustChangePassword: false });
     http.verify();
   });
 
@@ -53,7 +62,7 @@ describe('AuthService', () => {
   it('picks up a session that is still valid when the app starts', async () => {
     const { auth, http } = create();
     const restoring = auth.restore();
-    http.expectOne('/api/auth/me').flush({ userName: 'mentor', role: 'Administrator' });
+    http.expectOne('/api/auth/me').flush({ userName: 'mentor', role: 'SuperAdmin', permissions: [...ALL], mustChangePassword: false });
     await restoring;
 
     expect(auth.user()?.userName).toBe('mentor');
@@ -70,7 +79,7 @@ describe('AuthService', () => {
 
   it('ends the session on the server when signing out', () => {
     const { auth, http } = create();
-    auth.user.set({ userName: 'mentor', role: 'Administrator' });
+    auth.user.set({ userName: 'mentor', role: 'SuperAdmin', permissions: [...ALL], mustChangePassword: false });
 
     auth.logout().subscribe();
     const request = http.expectOne('/api/auth/logout');
@@ -82,7 +91,7 @@ describe('AuthService', () => {
 
   it('forgets the user on sign-out even if the server cannot be reached', () => {
     const { auth, http } = create();
-    auth.user.set({ userName: 'mentor', role: 'Administrator' });
+    auth.user.set({ userName: 'mentor', role: 'SuperAdmin', permissions: [...ALL], mustChangePassword: false });
 
     auth.logout().subscribe();
     http.expectOne('/api/auth/logout').error(new ProgressEvent('error'));
@@ -107,7 +116,7 @@ describe('apiInterceptor', () => {
   it('sends the user to the sign-in page when a call says the session ended', () => {
     const { auth, router, http, client } = create();
     const navigate = spyOn(router, 'navigateByUrl').and.resolveTo(true);
-    auth.user.set({ userName: 'mentor', role: 'Administrator' });
+    auth.user.set({ userName: 'mentor', role: 'SuperAdmin', permissions: [...ALL], mustChangePassword: false });
 
     client.get('/api/drones').subscribe({ error: () => undefined });
     http.expectOne('/api/drones').flush({ code: 'auth.required' }, { status: 401, statusText: 'Unauthorized' });
@@ -140,7 +149,71 @@ describe('authGuard', () => {
   });
 
   it('lets a signed-in user through', () => {
-    TestBed.inject(AuthService).user.set({ userName: 'mentor', role: 'Administrator' });
+    TestBed.inject(AuthService).user.set({ userName: 'mentor', role: 'SuperAdmin', permissions: [...ALL], mustChangePassword: false });
     expect(run()).toBeTrue();
+  });
+});
+
+describe('permissions', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([apiInterceptor])), provideHttpClientTesting(), provideRouter([])]
+    });
+  });
+
+  const url = (result: unknown) => TestBed.inject(Router).serializeUrl(result as UrlTree);
+  const guard = (permission: Permission) => TestBed.runInInjectionContext(() => permissionGuard(permission)({} as never, {} as never));
+
+  it('says what the signed-in person may do, and nothing when signed out', () => {
+    const auth = TestBed.inject(AuthService);
+    expect(auth.can('drones.view')).toBeFalse();
+
+    auth.user.set(person(['drones.view']));
+
+    expect(auth.can('drones.view')).toBeTrue();
+    expect(auth.can('drones.edit')).toBeFalse();
+  });
+
+  it('keeps a person with a temporary password on the change-password page', () => {
+    TestBed.inject(AuthService).user.set(person(['drones.view'], true));
+
+    expect(url(TestBed.runInInjectionContext(() => authGuard({} as never, {} as never)))).toBe('/change-password');
+    expect(TestBed.runInInjectionContext(() => signedInGuard({} as never, {} as never))).toBeTrue();
+  });
+
+  it('lets a page through only to people with its permission', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.user.set(person(['drones.view']));
+    expect(url(guard('users.manage'))).toBe('/drones');
+
+    auth.user.set(person(['drones.view', 'users.manage']));
+    expect(guard('users.manage')).toBeTrue();
+  });
+
+  it('ends the temporary-password restriction once the password is changed', () => {
+    const auth = TestBed.inject(AuthService);
+    const http = TestBed.inject(HttpTestingController);
+    auth.user.set(person(['drones.view'], true));
+
+    auth.changePassword('old-password', 'a-new-long-password').subscribe();
+    const request = http.expectOne('/api/auth/change-password');
+    expect(request.request.body).toEqual({ currentPassword: 'old-password', newPassword: 'a-new-long-password' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(auth.user()?.mustChangePassword).toBeFalse();
+  });
+
+  it('sends the person to the change-password page when the API asks for it', () => {
+    const auth = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    const http = TestBed.inject(HttpTestingController);
+    const navigate = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    auth.user.set(person(['drones.view']));
+
+    TestBed.inject(HttpClient).get('/api/drones').subscribe({ error: () => undefined });
+    http.expectOne('/api/drones').flush({ code: 'auth.passwordChangeRequired' }, { status: 403, statusText: 'Forbidden' });
+
+    expect(auth.user()?.mustChangePassword).toBeTrue();
+    expect(navigate).toHaveBeenCalledWith('/change-password');
   });
 });

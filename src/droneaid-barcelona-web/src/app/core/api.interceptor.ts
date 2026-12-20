@@ -10,6 +10,7 @@ import { AuthService } from './auth.service';
  *   another site cannot add (a second defence against cross-site request forgery, next to the SameSite cookie).
  * - A 401 from anywhere but the sign-in calls means the session ended (expired, signed out elsewhere, account
  *   deactivated): forget the user and go to the sign-in page.
+ * - A 403 saying the temporary password must be replaced sends the person to the change-password page.
  */
 export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
@@ -23,6 +24,17 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && !request.url.startsWith('/api/auth/')) {
         auth.clear();
         void router.navigateByUrl('/login');
+      }
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 403 &&
+        (error.error as { code?: string } | null)?.code === 'auth.passwordChangeRequired'
+      ) {
+        const user = auth.user();
+        if (user) {
+          auth.user.set({ ...user, mustChangePassword: true });
+        }
+        void router.navigateByUrl('/change-password');
       }
       return throwError(() => error);
     })

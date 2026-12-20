@@ -152,6 +152,9 @@ public sealed class PostgresMigrationTests
         Assert.Equal(2, await database.ScalarAsync<long>("SELECT count(*) FROM drones"));
         Assert.Equal(users + 1, await database.ScalarAsync<long>("SELECT count(*) FROM users")); // the configured administrator is new
         Assert.True(await database.ScalarAsync<bool>("""SELECT "IsActive" FROM users WHERE "NormalizedUserName" = 'LEGACY MENTOR'"""));
+        // The single "Administrator" role of the first version became the super administrator; nothing else changed.
+        Assert.Equal("SuperAdmin", await database.ScalarAsync<string>("""SELECT "Role" FROM users WHERE "NormalizedUserName" = 'LEGACY MENTOR'"""));
+        Assert.False(await database.ScalarAsync<bool>("""SELECT "MustChangePassword" FROM users WHERE "NormalizedUserName" = 'LEGACY MENTOR'"""));
     }
 
     [PostgresFact]

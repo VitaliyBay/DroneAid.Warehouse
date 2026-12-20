@@ -11,7 +11,6 @@ namespace DroneAid.Barcelona.Api.Security;
 /// </summary>
 public static class AdministratorSeeder
 {
-    public const string AdministratorRole = "Administrator";
     public const int MinimumPasswordLength = 12;
 
     /// <summary>The development account of earlier versions. It must never sign in again.</summary>
@@ -32,7 +31,7 @@ public static class AdministratorSeeder
         if (string.IsNullOrEmpty(userName) && string.IsNullOrEmpty(password))
         {
             await database.SaveChangesAsync();
-            if (!await database.Users.AnyAsync(user => user.IsActive && user.Role == AdministratorRole))
+            if (!await database.Users.AnyAsync(user => user.IsActive && user.Role == Roles.SuperAdmin))
             {
                 logger.LogWarning(
                     "There is no active administrator and none is configured: nobody can sign in. Set Admin__UserName and Admin__Password.");
@@ -72,7 +71,7 @@ public static class AdministratorSeeder
                 NormalizedUserName = normalized,
                 PasswordHash = hash.Hash,
                 PasswordSalt = hash.Salt,
-                Role = AdministratorRole
+                Role = Roles.SuperAdmin
             });
             logger.LogInformation("The configured administrator account was created");
         }

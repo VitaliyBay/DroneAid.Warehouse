@@ -2,6 +2,8 @@ using DroneAid.Barcelona.Api.Contracts.Inventory;
 using DroneAid.Barcelona.Api.Data;
 using DroneAid.Barcelona.Api.Inventory;
 using DroneAid.Barcelona.Api.Models;
+using DroneAid.Barcelona.Api.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +11,7 @@ namespace DroneAid.Barcelona.Api.Controllers;
 
 [ApiController]
 [Route("api/inventory")]
+[Authorize(Policy = Permissions.StockView)]
 public sealed class InventoryController(DroneAidDbContext database) : ControllerBase
 {
     [HttpGet("component-types")]
@@ -62,6 +65,7 @@ public sealed class InventoryController(DroneAidDbContext database) : Controller
             .OrderByDescending(item => item.CreatedAtUtc)
             .ToListAsync(cancellationToken));
 
+    [Authorize(Policy = Permissions.StockManage)]
     [HttpPost("drone-requests")]
     public async Task<ActionResult<DroneRequest>> CreateDroneRequest(
         CreateDroneRequestRequest request,
@@ -89,6 +93,7 @@ public sealed class InventoryController(DroneAidDbContext database) : Controller
         return CreatedAtAction(nameof(GetDroneRequests), droneRequest);
     }
 
+    [Authorize(Policy = Permissions.StockManage)]
     [HttpPost("component-types")]
     public async Task<ActionResult<ComponentType>> CreateComponentType(
         CreateComponentTypeRequest request,
@@ -119,6 +124,7 @@ public sealed class InventoryController(DroneAidDbContext database) : Controller
             .ThenBy(item => item.ReceivedAtUtc)
             .ToListAsync(cancellationToken));
 
+    [Authorize(Policy = Permissions.StockManage)]
     [HttpPost("stock/receipts")]
     public async Task<ActionResult<ComponentStock>> ReceiveStock(
         ReceiveStockRequest request,
@@ -143,6 +149,7 @@ public sealed class InventoryController(DroneAidDbContext database) : Controller
         return CreatedAtAction(nameof(GetStock), stock);
     }
 
+    [Authorize(Policy = Permissions.StockManage)]
     [HttpPost("stock/{stockId:guid}/adjustments")]
     public async Task<ActionResult<ComponentStock>> AdjustStock(
         Guid stockId,
@@ -182,6 +189,7 @@ public sealed class InventoryController(DroneAidDbContext database) : Controller
             .OrderByDescending(item => item.CreatedAtUtc)
             .ToListAsync(cancellationToken));
 
+    [Authorize(Policy = Permissions.StockManage)]
     [HttpPost("requests")]
     public async Task<ActionResult<ComponentRequest>> CreateRequest(
         CreateComponentRequestRequest request,
@@ -207,14 +215,17 @@ public sealed class InventoryController(DroneAidDbContext database) : Controller
         return CreatedAtAction(nameof(GetRequests), componentRequest);
     }
 
+    [Authorize(Policy = Permissions.StockManage)]
     [HttpPost("requests/{requestId:guid}/submit")]
     public Task<ActionResult<ComponentRequest>> SubmitRequest(Guid requestId, RequestActionRequest request, CancellationToken cancellationToken) =>
         ChangeRequestStatus(requestId, ComponentRequestStatus.Draft, ComponentRequestStatus.Submitted, "RequestSubmitted", request, cancellationToken);
 
+    [Authorize(Policy = Permissions.StockManage)]
     [HttpPost("requests/{requestId:guid}/approve")]
     public Task<ActionResult<ComponentRequest>> ApproveRequest(Guid requestId, RequestActionRequest request, CancellationToken cancellationToken) =>
         ChangeRequestStatus(requestId, ComponentRequestStatus.Submitted, ComponentRequestStatus.Approved, "RequestApproved", request, cancellationToken);
 
+    [Authorize(Policy = Permissions.StockManage)]
     [HttpPost("requests/{requestId:guid}/order")]
     public async Task<ActionResult<ComponentRequest>> OrderRequest(Guid requestId, OrderComponentRequest request, CancellationToken cancellationToken)
     {
@@ -235,6 +246,7 @@ public sealed class InventoryController(DroneAidDbContext database) : Controller
         return Ok(componentRequest);
     }
 
+    [Authorize(Policy = Permissions.StockManage)]
     [HttpPost("requests/{requestId:guid}/receipts")]
     public async Task<ActionResult<ComponentRequest>> ReceiveRequest(
         Guid requestId,

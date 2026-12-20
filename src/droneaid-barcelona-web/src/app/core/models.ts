@@ -26,9 +26,55 @@ export function statusClass(status: DroneStatus): string {
   return DRONE_STATUSES.find((item) => item.value === status)?.css ?? '';
 }
 
+/** What the API allows one person to do (names match the API's permissions). */
+export type Permission = 'drones.view' | 'drones.edit' | 'stock.view' | 'stock.manage' | 'users.manage';
+
+export const PERMISSIONS: readonly Permission[] = [
+  'drones.view',
+  'drones.edit',
+  'stock.view',
+  'stock.manage',
+  'users.manage'
+];
+
+export type RoleName = 'SuperAdmin' | 'Mentor' | 'MentorViewer';
+
 export interface LoginResponse {
   userName: string;
   role: string;
+  permissions: Permission[];
+  /** True while the password is a temporary one: only changing it works until then. */
+  mustChangePassword: boolean;
+}
+
+export interface UserAccount {
+  id: string;
+  userName: string;
+  role: RoleName;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  lockedUntilUtc: string | null;
+  extraPermissions: Permission[];
+  removedPermissions: Permission[];
+  permissions: Permission[];
+  createdAtUtc: string;
+}
+
+export interface RoleInfo {
+  role: RoleName;
+  permissions: Permission[];
+}
+
+export interface UserWithTemporaryPassword {
+  user: UserAccount;
+  temporaryPassword: string;
+}
+
+export interface UserUpdate {
+  role: RoleName;
+  isActive: boolean;
+  extraPermissions: Permission[];
+  removedPermissions: Permission[];
 }
 
 export interface ComponentInput {

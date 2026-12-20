@@ -1,8 +1,8 @@
 # Feature: Identification and Access
 
-> **Status:** authentication and sessions are implemented
-> ([ADR-0005](../decisions/0005-authentication-sessions.md)). The four first roles and the donor links are decided and
-> described below; they are built in the following changes (#10, #18).
+> **Status:** authentication, sessions, roles, permissions and the accounts screen are implemented
+> ([ADR-0005](../decisions/0005-authentication-sessions.md), [ADR-0006](../decisions/0006-roles-and-permissions.md)).
+> The donor links are decided and described below; they are built in the next change.
 
 ## Goal
 
@@ -75,15 +75,15 @@ default when no permission has been assigned.
 - **First administrator:** created from `Admin__UserName` / `Admin__Password` (environment) on the first start when no
   account with that name exists. There is no built-in account; the old `DAB_Test` account is deactivated if found.
 
-Not built yet: password change/reset, MFA for administrators (required before public use), per-IP throttling and a
+Not built yet: MFA for administrators (required before public use), per-IP throttling and a
 lockout that cannot keep the only administrator out ([#82](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/82)),
 cleanup of old sessions and audit events (retention: [#25](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/25)).
 
-## Roles and permissions (decided, built in the next change)
+## Roles and permissions (implemented, [ADR-0006](../decisions/0006-roles-and-permissions.md))
 
-Permissions are small and explicit (for example `drones.view`, `drones.edit`, `stock.view`, `stock.manage`,
-`donor-links.manage`, `users.manage`); a **role is a set of permissions**; access is denied unless a permission grants
-it. The first four roles:
+Permissions are small and explicit: `drones.view`, `drones.edit`, `stock.view`, `stock.manage`, `users.manage`
+(`donor-links.manage` comes with the donor links); a **role is a set of permissions**; access is denied unless a
+permission grants it. Every endpoint declares the permission it needs. The roles:
 
 | Role | Can do |
 |---|---|
@@ -93,10 +93,29 @@ it. The first four roles:
 | **Donor** | No account. Opens a link to **one** drone, enters the passcode, and sees only that drone (code, nickname, type, status, components, test videos). Cannot see the list of drones, the warehouse, or internal issues and notes. |
 
 - A role can be adjusted for one account by the super administrator (extra permissions granted or removed); the
-  account's effective permissions are shown on the accounts screen.
-- New accounts: the super administrator creates the account and the system shows a one-time temporary password (once);
-  the person must change it at the first sign-in.
-- Changes to accounts, roles and permissions are written to the audit trail.
+  account's effective permissions are shown on the accounts screen. A super administrator always has everything.
+- Warehouse (stock, requests, build capacity): changed only by the super administrator (`stock.manage`); both mentor
+  roles can view it.
+- Changes to a role, a permission or the active flag take effect on the person's next request (no new sign-in).
+
+### Accounts screen (`/accounts`, `users.manage`)
+
+- Lists every account with its role, state (deactivated, locked, temporary password) and effective permissions.
+- **Add an account:** user name (3–100 letters, digits or `. _ @ + -`, unique ignoring case) and role. The answer shows
+  a one-time **temporary password** (16 characters); it is stored only as a hash and cannot be looked up later.
+- **Edit:** change the role, activate or deactivate, and tick or untick single permissions (changing the role starts
+  again from that role's permissions). **Reset password:** a new temporary password; the person is signed out
+  everywhere and any lockout ends.
+- Rules: nobody can deactivate or demote their own account, and the last active super administrator cannot be demoted
+  or deactivated.
+- Everything is written to the audit trail (`auth_audit_events`: `UserCreated`, `UserUpdated`, `PasswordReset`,
+  `PasswordChanged`, with who did it and a short description, never a password).
+
+### Changing the password (`/change-password`, any signed-in person)
+
+- A person with a temporary password can do nothing else (the API answers `403 auth.passwordChangeRequired`; the web
+  app opens this page) until they choose their own password: at least 12 characters, different from the old one,
+  asking for the current one. Their other sessions end.
 
 ## Donor links (decided, built after the roles)
 
