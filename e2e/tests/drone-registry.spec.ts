@@ -167,17 +167,170 @@ test.describe('Drone registry', () => {
     await createDroneViaApi(request, 'Analog');
     await page.goto('/drones');
 
+    // Other tests add drones at the same time, so the counts are compared with what the page shows
+    // at that moment, not with a number remembered earlier.
     const analogChip = page.locator('.filter-group').nth(1).getByRole('button', { name: /^Analog/ });
     await expect(analogChip.locator('.chip-count')).toHaveText(/^\d+$/);
-    const analogTotal = Number(await analogChip.locator('.chip-count').textContent());
-    expect(analogTotal).toBeGreaterThan(0);
+    expect(Number(await analogChip.locator('.chip-count').textContent())).toBeGreaterThan(0);
     await expect(page.getByTestId('filter-result')).toHaveCount(0);
 
     await analogChip.click();
-    await expect(page.getByTestId('filter-result')).toContainText(`Showing ${analogTotal} of`);
+    await expect(page.getByTestId('filter-result')).toContainText(/Showing \d+ of \d+/);
+    const shown = Number((await page.getByTestId('filter-result').textContent())!.match(/Showing (\d+) of/)![1]);
+    expect(shown).toBeGreaterThan(0);
+    await expect(page.locator('.drone')).toHaveCount(shown);
 
     await page.locator('.filter-group').first().getByRole('button', { name: /^Delivered/ }).click();
-    await expect(page.getByTestId('filter-result')).toContainText('Showing 0 of');
+    await expect(page.getByTestId('filter-result')).toContainText(/Showing \d+ of/);
+    const delivered = Number((await page.getByTestId('filter-result').textContent())!.match(/Showing (\d+) of/)![1]);
+    await expect(page.locator('.drone')).toHaveCount(delivered);
+  });
+
+  test('edits the code and nickname of a drone', async ({ page, request }) => {
+    const drone = await createDroneViaApi(request, 'Analog', 'Old name');
+    const newCode = `${drone.code}-B`;
+
+    await page.goto(`/drones/${drone.id}/edit`);
+    await expect(page.locator('#code')).toHaveValue(drone.code);
+    await page.locator('#code').fill(newCode);
+    await page.locator('#nickname').fill('New name');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/drones/${drone.id}$`));
+    await expect(page.getByRole('heading', { name: 'New name', level: 1 })).toBeVisible();
+    await expect(page.getByText(newCode, { exact: true }).first()).toBeVisible();
+  });
+
+  test('refuses to change a code to one that another drone has', async ({ page, request }) => {
+    const first = await createDroneViaApi(request, 'Analog');
+    const second = await createDroneViaApi(request, 'Analog');
+
+    await page.goto(`/drones/${second.id}/edit`);
+    await page.locator('#code').fill(first.code);
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(page.getByRole('alert')).toContainText('already exists');
+    await expect(page).toHaveURL(/\/edit$/);
+  });
+
+  test('warns, without blocking, when a nickname is already used', async ({ page, request }) => {
+    const nickname = `Twin${Date.now().toString(36)}`;
+    await createDroneViaApi(request, 'Analog', nickname);
+
+    await page.goto('/drones/new');
+    await page.locator('#nickname').fill(nickname.toLowerCase());
+
+    await expect(page.getByText('Another drone already uses this nickname')).toBeVisible();
+    await page.locator('#nickname').fill(`${nickname}-different`);
+    await expect(page.getByText('Another drone already uses this nickname')).toHaveCount(0);
+  });
+
+  test('goes back to the list when adding a drone is cancelled', async ({ page }) => {
+    await page.goto('/drones/new');
+    await page.locator('#nickname').fill('Never saved');
+    await page.getByRole('link', { name: 'Cancel' }).click();
+
+    await expect(page).toHaveURL(/\/drones$/);
+    await expect(page.getByText('Never saved')).toHaveCount(0);
+  });
+
+  test('finds a drone by part of its code', async ({ page, request }) => {
+    const drone = await createDroneViaApi(request, 'Digital');
+    await page.goto('/drones');
+
+    await page.locator('#search').fill(drone.code.slice(4).toLowerCase());
+
+    await expect(page.locator('.drone').filter({ hasText: drone.code })).toBeVisible();
+  });
+
+  test('narrows the list to one status with the status filter', async ({ page, request }) => {
+    const drone = await createDroneViaApi(request, 'Analog');
+    const update = await request.put(`/api/drones/${drone.id}`, {
+      data: { code: drone.code, nickname: drone.nickname, type: 'Analog', status: 'Delivered' }
+    });
+    expect(update.ok()).toBeTruthy();
+    await page.goto('/drones');
+
+    await page.getByRole('group', { name: 'Status' }).getByRole('button', { name: /^Delivered/ }).click();
+
+    await expect(page.locator('.drone').filter({ hasText: drone.code })).toBeVisible();
+    await expect(page.locator('.drone .da-status').first()).toContainText('Delivered');
+    await expect(page.locator('.drone .da-status').filter({ hasNotText: 'Delivered' })).toHaveCount(0);
+  });
+
+  test('edits the components of a drone on its detail page', async ({ page, request }) => {
+    const drone = await createDroneViaApi(request, 'Analog');
+    const before = (await (await request.get(`/api/drones/${drone.id}`)).json()) as { components: { name: string }[] };
+    await page.goto(`/drones/${drone.id}`);
+
+    const section = page.locator('section[aria-labelledby="components-title"]');
+    await section.getByRole('button', { name: /Edit/ }).click();
+    await page.locator('#cq-0').fill('3');
+    await page.getByRole('button', { name: 'Remove component 2' }).click();
+    await page.getByRole('button', { name: 'Save components' }).click();
+
+    await expect(section.getByRole('button', { name: 'Save components' })).toHaveCount(0);
+    const after = (await (await request.get(`/api/drones/${drone.id}`)).json()) as {
+      components: { quantity: number }[];
+    };
+    expect(after.components).toHaveLength(before.components.length - 1);
+    expect(after.components[0].quantity).toBe(3);
+  });
+
+  test('replaces the components with the new type defaults when the type changes and the user agrees', async ({
+    page,
+    request
+  }) => {
+    const drone = await createDroneViaApi(request, 'Analog');
+    await page.goto(`/drones/${drone.id}/edit`);
+    await page.getByRole('button', { name: /^Digital/ }).click();
+    page.once('dialog', async (dialog) => {
+      expect(dialog.message()).toContain('Digital');
+      await dialog.accept();
+    });
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/drones/${drone.id}$`));
+    const detail = (await (await request.get(`/api/drones/${drone.id}`)).json()) as {
+      type: string;
+      components: { name: string }[];
+    };
+    expect(detail.type).toBe('Digital');
+    expect(detail.components.map((item) => item.name)).toEqual(expect.arrayContaining(['Digital video unit', 'Servo']));
+    expect(detail.components.map((item) => item.name)).not.toContain('Analog camera');
+  });
+
+  test('keeps the components when the type changes and the user declines the defaults', async ({ page, request }) => {
+    const drone = await createDroneViaApi(request, 'Analog');
+    await page.goto(`/drones/${drone.id}/edit`);
+    await page.getByRole('button', { name: /^Digital/ }).click();
+    page.once('dialog', (dialog) => void dialog.dismiss());
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/drones/${drone.id}$`));
+    const detail = (await (await request.get(`/api/drones/${drone.id}`)).json()) as {
+      type: string;
+      components: { name: string }[];
+    };
+    expect(detail.type).toBe('Digital');
+    expect(detail.components.map((item) => item.name)).toContain('Analog camera');
+  });
+
+  test('removes a flight-test video link', async ({ page, request }) => {
+    const drone = await createDroneViaApi(request, 'Digital');
+    const added = await request.post(`/api/drones/${drone.id}/videos`, {
+      data: { url: 'https://example.com/remove-me', label: 'Remove me', testedOn: null }
+    });
+    expect(added.ok()).toBeTruthy();
+    await page.goto(`/drones/${drone.id}`);
+    await expect(page.getByRole('link', { name: /Remove me/ })).toBeVisible();
+
+    await page.getByRole('button', { name: /Edit video link Remove me/ }).click();
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.getByRole('button', { name: 'Remove link' }).click();
+
+    await expect(page.getByRole('link', { name: /Remove me/ })).toHaveCount(0);
+    await expect(page.getByText('No videos yet.')).toBeVisible();
   });
 
   test('reports an issue and resolves it', async ({ page, request }) => {

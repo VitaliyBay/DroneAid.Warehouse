@@ -88,7 +88,7 @@ import { CodeScannerComponent } from '../shared/code-scanner.component';
         @if (hasFilters()) {
           <button type="button" class="da-btn da-btn-ghost da-btn-small" (click)="clear()">{{ i18n.t('list.clearFilters') }}</button>
         }
-        @if (hasFilters() && summary(); as s) {
+        @if (hasFilters() && !loading() && summary(); as s) {
           <p class="filter-result" role="status" data-testid="filter-result">
             {{ i18n.t('list.showing', { shown: drones().length, total: s.total }) }}
           </p>
