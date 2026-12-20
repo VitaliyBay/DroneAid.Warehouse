@@ -25,7 +25,7 @@
 | Electronic speed controller | 1 | Pilotix 60A V1.0 4-in-1, Stack DIY Kit (5201) |
 | Motor | 4 | Pilotix 3115 900KV (5193) |
 | Propeller | 4 | HQProp LR 3-blade 10", 2 CCW + 2 CW (LR10X5X3B-GRN/2) |
-| Battery | 1 | Not on the invoice; model to be decided |
+| Battery | 1 | Not on the invoice; slot without a model, chosen per drone (ADR-0002) |
 
 The stack kit contains the flight controller and a single 60A four-in-one ESC,
 so the ESC quantity is 1 (it was 4 before the invoice models were applied).
@@ -53,11 +53,9 @@ so the ESC quantity is 1 (it was 4 before the invoice models were applied).
 
 | Item | Invoice qty | Why it is not a default |
 | --- | --- | --- |
-| HGLRC M100pro GPS module (6565) | 1 | One unit for four drones; add it per drone. |
+| HGLRC M100pro GPS module (6565) | 1 | Decided ([ADR-0002](../decisions/0002-default-components.md)): not a default; add it per drone when needed. |
 
 ## Decisions to make
 
-- Confirm which drones need the GPS module.
-- Choose the standard battery model and add it to the lists.
 - Confirm that the HQProp quantity (4 packs on the invoice) means one
   four-propeller set per drone.

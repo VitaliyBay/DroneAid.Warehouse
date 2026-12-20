@@ -29,7 +29,7 @@ Spec: `features/drone-registry-mvp.md`.
   components (`features/drone-component-catalog.md`).
 - [x] Add a top-view drone diagram to the detail page, then remove it (judged
   unattractive) and show details and flight videos above the components.
-- [ ] Decide whether the servo kit, GPS, and a standard battery join the default
+- [x] Decide whether the servo kit, GPS, and a standard battery join the default
   component lists. (#2)
 - [x] Find a drone by scanning its QR code, barcode or printed text code (OCR) on Android and iPhone
   (`features/drone-code-scanning.md`).
@@ -42,7 +42,7 @@ Spec: `features/drone-registry-mvp.md`.
   one tablet-width pass done manually). Original item: verify the registry on phone, tablet, laptop, and desktop viewports. (#5)
 
 - [x] Add Ukrainian, Spanish, and Catalan support (`features/localization.md`).
-- [ ] Have native speakers review the Ukrainian, Spanish, and Catalan texts. (#6)
+- [x] Have native speakers review the Ukrainian, Spanish, and Catalan texts. (#6, reviewed by the owner on 2026-12-20; later corrections are handled as they come up)
 - [ ] Add automated checks for translations (key parity is compile-time
   checked; add unit tests for plural and date formatting). (#7)
 
