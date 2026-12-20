@@ -33,7 +33,7 @@ Spec: `features/drone-registry-mvp.md`.
   component lists. (#2)
 - [x] Find a drone by scanning its QR code, barcode or printed text code (OCR) on Android and iPhone
   (`features/drone-code-scanning.md`).
-- [ ] Test code scanning (including printed-text OCR accuracy) with real Android and iPhone cameras over HTTPS
+- [x] Test code scanning (including printed-text OCR accuracy) with real Android and iPhone cameras over HTTPS
   (automated tests use a fake camera and uploaded images). (#3)
 - [ ] Add Angular unit tests and browser end-to-end tests for the registry
   (unit tests exist for the scan code parsing; end-to-end tests

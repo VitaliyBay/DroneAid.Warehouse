@@ -78,7 +78,14 @@ Rules for writing end-to-end tests:
 Automated tests cannot use a real phone camera. Before a release, on an Android
 phone (Chrome) and an iPhone (Safari), open the app over HTTPS, select **Scan
 code**, allow the camera, and scan a printed or on-screen QR code of a drone
-code. Also try **Scan from photo**.
+code and a printed text code (upright and upside down). Also try **Scan from
+photo**. A quick way to get an HTTPS address for the phones is a temporary
+`cloudflared tunnel --url http://localhost:4200` on the development stack;
+stop it afterwards.
+
+Last full check: 2026-12-20 on an Android phone (Chrome) and an iPhone (Safari)
+over HTTPS. QR codes, printed text codes (also upside down) and **Scan from
+photo** all worked.
 
 ## Not covered yet
 
