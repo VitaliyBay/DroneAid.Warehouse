@@ -61,8 +61,8 @@ localhost. The everyday development stack is `compose.yaml` (see the README).
 3. Domain for the `web` service: `https://warehouse.example.com:80` (the port after the colon is the container port).
    Do not set a domain on `api` or `db`. Coolify's Traefik issues the TLS certificate.
 4. Enable auto-deploy on push (webhook) if wanted. Deploy.
-5. Check: `https://<domain>/api/drones/summary` answers 200, then sign in. The health endpoints are **not** public (the
-   web server answers `/health*` with 404); check them on the server:
+5. Check: `https://<domain>/api/drones/summary` without signing in answers `401`, then sign in. The health endpoints are
+   **not** public (the web server answers `/health*` with 404); check them on the server:
    `docker exec <web-container> wget -qO- http://api:8080/health/ready` (expect `"status":"healthy"` and
    `"database":"healthy"`). An external uptime monitor will need a deliberate decision, see [#33](https://github.com/VitaliyBay/DroneAid.Warehouse/issues/33).
 
@@ -124,8 +124,8 @@ docker exec $DB psql -U droneaid -d droneaid -c 'select * from "__EFMigrationsHi
 # row counts: identical to the "before" numbers (the status rename changes values, not counts)
 ```
 
-- `api` is healthy, `GET https://<domain>/health` returns 200, and signing in works. Open a drone and check that its
-  components, issues and videos are shown.
+- `api` is healthy (`docker exec <web-container> wget -qO- http://api:8080/health/ready`; `/health*` is not public), and
+  signing in works. Open a drone and check that its components, issues and videos are shown.
 - The log line `Cannot load library libgssapi_krb5.so.2` is harmless noise.
 - Restarting the `api` container once more changes nothing (history stays one row).
 
