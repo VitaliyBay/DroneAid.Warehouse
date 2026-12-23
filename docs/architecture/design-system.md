@@ -13,6 +13,8 @@ make it lighter, softer, and friendlier.
 - Rounded shapes, yellow number badges and tiles, cream warm cards.
 - The round pinwheel logo (`public/brand/droneaid-logo-circle.png`), shown on the
   blue app bar. Keep clear space of half its height; never recolor or stretch it.
+- The browser icon (`public/favicon.ico`: 16, 32, 48 px) and the phone home-screen icon
+  (`public/apple-touch-icon.png`: 180 px) are resized copies of that logo.
 - Friendly, direct, short wording (simple technical English).
 
 ## What we change, and why
@@ -103,4 +105,3 @@ Re-check contrast when adding colors.
 
 - Whether to add a dark theme.
 - A wordmark file (the brand guide has none yet); until then use text beside the round logo.
-- Final app icon/favicon based on the pinwheel logo.
