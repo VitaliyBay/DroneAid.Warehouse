@@ -39,6 +39,14 @@ so the ESC quantity is 1 (it was 4 before the invoice models were applied).
 | Antenna | 2 | Maple Wireless 4.85-6.3G 2dBi omnidirectional LHCP, SMA male (7995) |
 | Servo | 1 | Emax ES3054 metal-gear servo kit (0102073003) |
 
+### Alternative models
+
+Offered in the model drop-down of the component editor, but not filled in by default.
+
+| Name | Model | Notes |
+| --- | --- | --- |
+| Digital video unit | Walksnail Ascent GT Pro VTX | Requested by the product owner on 2026-12-29. Supplier SKU not known yet. |
+
 ## Analog drone adds
 
 | Name | Qty | Model (SKU) |
