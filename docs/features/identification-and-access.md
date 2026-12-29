@@ -82,7 +82,7 @@ cleanup of old sessions and audit events (retention: [#25](https://github.com/Vi
 ## Roles and permissions (implemented, [ADR-0006](../decisions/0006-roles-and-permissions.md))
 
 Permissions are small and explicit: `drones.view`, `drones.edit`, `stock.view`, `stock.manage`, `users.manage`,
-`donor-links.manage`; a **role is a set of permissions**; access is denied unless a
+`donor-links.manage`, `order-list.view`; a **role is a set of permissions**; access is denied unless a
 permission grants it. Every endpoint declares the permission it needs. The roles:
 
 | Role | Can do |
@@ -94,6 +94,8 @@ permission grants it. Every endpoint declares the permission it needs. The roles
 
 - A role can be adjusted for one account by the super administrator (extra permissions granted or removed); the
   account's effective permissions are shown on the accounts screen. A super administrator always has everything.
+- Only the super administrator has the [order list](order-list.md) (`order-list.view`) by default; it can be given to
+  single accounts.
 - Mentors and the super administrator manage donor links (`donor-links.manage`); the view-only mentor does not.
 - Warehouse (stock, requests, build capacity): changed only by the super administrator (`stock.manage`); both mentor
   roles can view it.

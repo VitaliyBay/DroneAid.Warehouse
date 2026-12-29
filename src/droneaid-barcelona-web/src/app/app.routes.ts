@@ -10,6 +10,12 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent, data: { titleKey: 'title.login' } },
   { path: 'drones', component: DronesListComponent, canActivate: [authGuard], data: { titleKey: 'title.list' } },
   { path: 'drones/new', component: DroneFormComponent, canActivate: [permissionGuard('drones.edit')], data: { titleKey: 'title.new' } },
+  {
+    path: 'drones/order-list',
+    loadComponent: () => import('./pages/order-list.component').then((m) => m.OrderListComponent),
+    canActivate: [permissionGuard('drones.view'), permissionGuard('order-list.view')],
+    data: { titleKey: 'orderList.title' }
+  },
   { path: 'drones/:id', component: DroneDetailComponent, canActivate: [authGuard], data: { titleKey: 'title.detail' } },
   { path: 'drones/:id/edit', component: DroneFormComponent, canActivate: [permissionGuard('drones.edit')], data: { titleKey: 'title.edit' } },
   {

@@ -29,7 +29,8 @@ handling and health checks; CI; privacy rules; first deployment on Contabo + Coo
 Component inventory and requests, drone build tracking and assembly guidance
 ([component-inventory-and-requests](features/component-inventory-and-requests.md),
 [drone-build-tracking](features/drone-build-tracking.md),
-[assembly-guidance-and-issues](features/assembly-guidance-and-issues.md)).
+[assembly-guidance-and-issues](features/assembly-guidance-and-issues.md)); an order list of the parts to buy for drones
+in To order ([order-list](features/order-list.md)).
 
 ## Stage 4 — Quality, flight test and delivery
 

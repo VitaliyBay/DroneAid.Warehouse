@@ -62,6 +62,21 @@ test.describe('Responsive layout', () => {
     });
   }
 
+  for (const viewport of [{ name: 'small phone', width: 320, height: 700 }, ...VIEWPORTS]) {
+    test(`the order list fits a ${viewport.name} in every language (${viewport.width}px)`, async ({ page, request }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await createDroneViaApi(request, 'Digital');
+
+      await page.goto('/drones/order-list');
+      await expect(page.getByRole('table')).toBeVisible();
+      for (const language of ['en', 'uk', 'es', 'ca']) {
+        await page.locator('#language').selectOption(language);
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        expect(await hasHorizontalScroll(page), language).toBe(false);
+      }
+    });
+  }
+
   for (const viewport of VIEWPORTS) {
     test(`the status tiles use the space of a ${viewport.name} (${viewport.width}px)`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });

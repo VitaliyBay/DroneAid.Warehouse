@@ -36,10 +36,11 @@ export interface CreatedDrone {
 export async function createDroneViaApi(
   request: APIRequestContext,
   type: 'Analog' | 'Digital',
-  nickname = 'E2E drone'
+  nickname = 'E2E drone',
+  components?: { name: string; detail: string | null; quantity: number }[]
 ): Promise<CreatedDrone> {
   const code = uniqueCode();
-  const response = await request.post('/api/drones', { data: { code, nickname, type } });
+  const response = await request.post('/api/drones', { data: { code, nickname, type, components } });
   expect(response.status(), await response.text()).toBe(201);
   const body = (await response.json()) as { id: string };
   return { id: body.id, code, nickname };

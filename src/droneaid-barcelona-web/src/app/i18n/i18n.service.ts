@@ -70,6 +70,10 @@ export class I18nService {
     );
   }
 
+  dateTime(value: string): string {
+    return new Intl.DateTimeFormat(this.lang(), { dateStyle: 'long', timeStyle: 'short' }).format(new Date(value));
+  }
+
   timeAgo(value: string | null | undefined): string {
     if (!value) {
       return '';

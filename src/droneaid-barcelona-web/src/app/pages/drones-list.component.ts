@@ -34,9 +34,14 @@ import { CodeScannerComponent } from '../shared/code-scanner.component';
           <p class="page-sub">{{ i18n.plural('list.count', s.total) }}</p>
         }
       </div>
-      @if (canEdit) {
-        <a class="da-btn da-btn-accent" routerLink="/drones/new">＋ {{ i18n.t('list.add') }}</a>
-      }
+      <div class="page-actions">
+        @if (canOrder) {
+          <a class="da-btn da-btn-secondary" routerLink="/drones/order-list">{{ i18n.t('orderList.title') }}</a>
+        }
+        @if (canEdit) {
+          <a class="da-btn da-btn-accent" routerLink="/drones/new">＋ {{ i18n.t('list.add') }}</a>
+        }
+      </div>
     </div>
 
     @if (summary(); as s) {
@@ -172,6 +177,9 @@ export class DronesListComponent {
   private readonly auth = inject(AuthService);
   get canEdit(): boolean {
     return this.auth.can('drones.edit');
+  }
+  get canOrder(): boolean {
+    return this.auth.can('drones.view') && this.auth.can('order-list.view');
   }
 
   readonly statuses = DRONE_STATUSES;
