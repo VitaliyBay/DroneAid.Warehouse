@@ -86,7 +86,8 @@ from the supplier invoice (see
   antenna, and VTX pigtail cable.
 
 The component name is chosen from a drop-down. The list comes from
-`GET /api/drones/component-catalog`: the names of the default lists plus every
+`GET /api/drones/component-catalog`: the names of the default lists (with the
+[alternative models](drone-component-catalog.md#alternative-models)) plus every
 name already used on a drone, each with the models or notes known for it. "Other (type a name)" lets the user type a name
 that is not in the list. The model or note is a drop-down too: it offers the
 models known for the chosen name (for example the BR4 or the ELRS915 for

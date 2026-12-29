@@ -14,6 +14,7 @@ public sealed record DroneBuildConfiguration(
 /// </summary>
 public static class DroneBuildConfigurations
 {
+    public const string DigitalVideoUnit = "Digital video unit";
     public const string FlightController = "Flight controller";
     public const string FlightControllerModel = "Pilotix F405 V3, from Stack DIY Kit (SKU 5201)";
     public const string SpeedController = "Electronic speed controller";
@@ -43,7 +44,7 @@ public static class DroneBuildConfigurations
             "Walksnail Avatar digital video system for a complete build.",
             [
                 .. SharedAirframe,
-                new("Digital video unit", 1, "Walksnail Avatar GT Kit (FPV HD kit, VTX + camera; SKU WN12-2W14B)"),
+                new(DigitalVideoUnit, 1, "Walksnail Avatar GT Kit (FPV HD kit, VTX + camera; SKU WN12-2W14B)"),
                 new("Receiver", 1, "Radiomaster BR4 Dual Band Xross Gemini ExpressLRS (SKU HP0157.0086)"),
                 new("Antenna", 2, "Maple Wireless 4.85-6.3G 2dBi omnidirectional LHCP, SMA male (SKU 7995)"),
                 new("Servo", 1, "Emax ES3054 metal-gear servo kit (SKU 0102073003)"),
@@ -64,10 +65,20 @@ public static class DroneBuildConfigurations
             ])
     ];
 
-    /// <summary>Every (component name, model or note) pair the default lists use, for the editor drop-downs.</summary>
+    /// <summary>Approved models that can replace a default one. Offered in the editor, never filled in by default.</summary>
+    private static readonly (string Name, string? Model)[] AlternativeModels =
+    [
+        (DigitalVideoUnit, "Walksnail Ascent GT Pro VTX")
+    ];
+
+    /// <summary>
+    /// Every (component name, model or note) pair of the default lists, plus the approved alternatives,
+    /// for the editor drop-downs.
+    /// </summary>
     public static IReadOnlyList<(string Name, string? Model)> ComponentModels { get; } =
         All.SelectMany(item => item.Requirements)
             .Select(item => (item.ComponentName, item.Detail))
+            .Concat(AlternativeModels)
             .Distinct()
             .ToArray();
 

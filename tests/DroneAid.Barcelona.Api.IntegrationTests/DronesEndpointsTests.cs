@@ -344,6 +344,8 @@ public sealed class DronesEndpointsTests
         Assert.Contains("Servo", catalog.Keys);
         Assert.Contains(catalog["Servo"], model => model.Contains("ES3054"));
         Assert.Equal(["Generic 2-axis gimbal"], catalog["Gimbal"]);
+        Assert.Contains(catalog["Digital video unit"], model => model.Contains("Avatar GT Kit"));
+        Assert.Contains("Walksnail Ascent GT Pro VTX", catalog["Digital video unit"]);
         Assert.Contains(catalog["Receiver"], model => model.Contains("BR4"));
         Assert.Contains(catalog["Receiver"], model => model.Contains("ELRS915"));
         Assert.Contains("Custom ELRS receiver", catalog["Receiver"]);
