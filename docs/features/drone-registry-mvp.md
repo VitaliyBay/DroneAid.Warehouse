@@ -33,7 +33,7 @@ MVP experience.
 
 | Field | Rules |
 | --- | --- |
-| Code | Required, unique. When adding a drone the form shows the fixed prefix `DABCN` and the user types only the number: `21` or `.21` gives `DABCN0021` (digits only, padded to four, at most six). A scanned code with another shape is kept as plain text; editing a drone shows the full code as text (for example `DABCN0001`). Compared case-insensitively. May be edited later; uniqueness is re-checked. |
+| Code | Required, unique. When adding a drone the form shows the fixed prefix `DABCN` and fills in the next sequential number (the highest `DABCN` number in use plus one; gaps are not filled). The user can replace it, typing only the number: `21` or `.21` gives `DABCN0021` (digits only, padded to four, at most six). A scanned code with another shape is kept as plain text; editing a drone shows the full code as text (for example `DABCN0001`). Compared case-insensitively. May be edited later; uniqueness is re-checked. |
 | Nickname | Required, free text. Need not be unique, but the form warns about duplicates. |
 | Type | Required: `Analog` or `Digital`. Drives the default component list. |
 | Status | One of the MVP statuses below. |
@@ -124,6 +124,7 @@ the link, never the video).
 | `GET /api/drones/summary` | Counts per status and per type for the list header and the filter chips. |
 | `GET /api/drones/default-components/{type}` | Standard components for `Analog` or `Digital`. |
 | `GET /api/drones/component-catalog` | Sorted component names with their known models or notes, for the editor drop-downs (default-list entries plus those used on drones). |
+| `GET /api/drones/next-code` | `{ "code": "DABCN0022" }`: the next sequential code for the add-drone form. A suggestion, not a reservation; `code` is null when 999999 is used. Needs the permission to edit drones. |
 | `GET /api/drones/by-code/{code}` | Drone with components, issues, and videos for an exact code (case-insensitive); used by [code scanning](drone-code-scanning.md). 404 `drone.code.notFound` if none. |
 | `GET /api/drones/{id}` | Drone with components, issues, and videos. |
 | `POST /api/drones` | Create; components default from the type when omitted. |
@@ -139,7 +140,8 @@ translated by the web app; see [Localization](localization.md)) with 400 (invali
 
 ## Workflow
 
-1. The user selects **Add drone** and enters the code, nickname, and type.
+1. The user selects **Add drone**, keeps or changes the suggested code, and enters
+   the nickname and type.
 2. The application shows the type's default components; the user may adjust
    them before or after saving.
 3. The drone appears in the list. The user can open it to review or update any
@@ -188,12 +190,16 @@ Layouts are verified at each of those sizes.
 
 - A user can create a drone with only code, nickname, and type, and sees the
   correct default components.
+- The add-drone form opens with the next sequential number already filled in, and
+  the user can save another number instead.
 - Creating a drone with an existing code is rejected with a clear message.
 - Searching by part of a code or nickname finds the drone; status and type
   filters narrow the results and can be cleared.
 - The detail page shows, in this order, the drone details, the flight test
   videos, then the components and issues (side by side from tablet width, one
   column on phones), and each can be edited and saved. There is no drone diagram.
+- Section titles and their buttons stay inside the card in all four languages; a
+  button that does not fit beside the title moves below it.
 - Video links open the cloud-storage page in a new tab.
 - All of the above work on phone, tablet, laptop, and desktop widths. The seven
   status tiles are two per row on phones, four on tablets and one row of seven

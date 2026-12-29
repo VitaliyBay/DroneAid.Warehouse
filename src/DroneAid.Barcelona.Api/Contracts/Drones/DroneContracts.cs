@@ -7,6 +7,9 @@ public sealed record ComponentInput(string? Name, string? Detail, int Quantity);
 /// <summary>A component name with the models or notes known for it (for the editor drop-downs).</summary>
 public sealed record ComponentCatalogEntry(string Name, IReadOnlyList<string> Models);
 
+/// <summary>The suggested code for a new drone, or null when the highest number is already used.</summary>
+public sealed record NextDroneCodeResponse(string? Code);
+
 public sealed record CreateDroneRequest(
     string? Code,
     string? Nickname,

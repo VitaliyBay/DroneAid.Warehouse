@@ -46,7 +46,7 @@ import {
           @if (invalid('code')) {
             <span id="code-error" class="da-error">{{ i18n.t('form.codeError') }}</span>
           } @else {
-            <span id="code-hint" class="da-hint">{{ prefixMode() ? i18n.t('form.codePrefixHint', { code: previewCode() }) : i18n.t('form.codeHint') }}</span>
+            <span id="code-hint" class="da-hint">{{ prefixMode() ? i18n.t(previewCode() && previewCode() === suggestedCode() ? 'form.codeSuggestedHint' : 'form.codePrefixHint', { code: previewCode() }) : i18n.t('form.codeHint') }}</span>
           }
         </div>
 
@@ -128,6 +128,7 @@ export class DroneFormComponent implements OnInit {
   readonly prefix = DRONE_CODE_PREFIX;
   readonly prefixMode = signal(!this.route.snapshot.paramMap.get('id'));
   readonly previewCode = signal('');
+  readonly suggestedCode = signal('');
   readonly codeNumber = new FormControl('', { nonNullable: true });
   readonly types = DRONE_TYPES;
   readonly statuses = DRONE_STATUSES;
@@ -171,6 +172,9 @@ export class DroneFormComponent implements OnInit {
       }
     }
     this.codeNumber.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.applyCodeNumber());
+    if (!this.id && !scannedCode) {
+      this.suggestNextCode();
+    }
 
     if (this.id) {
       this.service.get(this.id).subscribe({
@@ -181,6 +185,23 @@ export class DroneFormComponent implements OnInit {
         error: (error: unknown) => this.loadError.set(this.i18n.error(error, 'form.loadFailed'))
       });
     }
+  }
+
+  /** Fills in the next sequential number, unless the user started typing first. Without it the field stays empty. */
+  private suggestNextCode(): void {
+    this.service
+      .nextCode()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ code }) => {
+          const number = splitDroneCode(code);
+          if (code && number && this.codeNumber.pristine) {
+            this.suggestedCode.set(code);
+            this.codeNumber.setValue(number);
+          }
+        },
+        error: () => undefined
+      });
   }
 
   private applyCodeNumber(): void {

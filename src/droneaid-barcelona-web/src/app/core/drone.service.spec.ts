@@ -48,6 +48,8 @@ describe('DroneService', () => {
     http.expectOne('/api/drones/default-components/Digital').flush([]);
     service.componentCatalog().subscribe();
     http.expectOne('/api/drones/component-catalog').flush([]);
+    service.nextCode().subscribe();
+    http.expectOne('/api/drones/next-code').flush({ code: 'DABCN0001' });
   });
 
   it('gets a drone by id and by code (the code is encoded)', () => {

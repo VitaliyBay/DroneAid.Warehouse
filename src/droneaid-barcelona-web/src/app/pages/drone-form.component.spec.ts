@@ -34,8 +34,11 @@ describe('DroneFormComponent', () => {
     localStorage.clear();
   });
 
-  async function open(url: string): Promise<DroneFormComponent> {
+  async function open(url: string, nextCode: string | null = null): Promise<DroneFormComponent> {
     const component = await harness.navigateByUrl(url, DroneFormComponent);
+    if (!url.includes('code=')) {
+      http.expectOne('/api/drones/next-code').flush({ code: nextCode });
+    }
     http.expectOne((request) => request.url === '/api/drones').flush([{ id: 'other', nickname: 'Falcon' }]);
     harness.detectChanges();
     return component;
@@ -75,6 +78,40 @@ describe('DroneFormComponent', () => {
       typeInto(input, 'abc');
       expect(component.form.controls.code.value).toBe('');
       expect(component.form.controls.code.hasError('required')).toBeTrue();
+    });
+
+    it('suggests the next number, which the user can replace', async () => {
+      const component = await open('/drones/new', 'DABCN0022');
+      const root = harness.routeNativeElement!;
+      const input = root.querySelector<HTMLInputElement>('input#code')!;
+
+      expect(input.value).toBe('0022');
+      expect(component.form.controls.code.value).toBe('DABCN0022');
+      expect(root.querySelector('#code-hint')!.textContent).toContain('next number in order');
+
+      typeInto(input, '30');
+      expect(component.form.controls.code.value).toBe('DABCN0030');
+      expect(root.querySelector('#code-hint')!.textContent).not.toContain('next number in order');
+    });
+
+    it('keeps what the user typed before the suggestion arrived', async () => {
+      const component = await harness.navigateByUrl('/drones/new', DroneFormComponent);
+      http.expectOne((request) => request.url === '/api/drones').flush([]);
+      harness.detectChanges();
+      typeInto(harness.routeNativeElement!.querySelector<HTMLInputElement>('input#code')!, '30');
+
+      http.expectOne('/api/drones/next-code').flush({ code: 'DABCN0022' });
+
+      expect(component.form.controls.code.value).toBe('DABCN0030');
+    });
+
+    it('leaves the number empty when the suggestion cannot be loaded', async () => {
+      const component = await harness.navigateByUrl('/drones/new', DroneFormComponent);
+      http.expectOne((request) => request.url === '/api/drones').flush([]);
+      http.expectOne('/api/drones/next-code').flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(component.form.controls.code.value).toBe('');
+      expect(component.error()).toBe('');
     });
 
     it('fills in a scanned code that has the prefix', async () => {

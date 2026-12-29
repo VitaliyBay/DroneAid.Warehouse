@@ -36,6 +36,20 @@ public sealed class PostgresApiTests
     }
 
     [PostgresFact]
+    public async Task The_next_code_is_read_from_the_drones_in_the_database()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        using var factory = CreateFactory(database);
+        using var client = await factory.CreateSignedInClientAsync();
+        await client.PostAsJsonAsync("/api/drones", new { code = "dabcn0021", nickname = "One", type = "Analog" }, ApiFactory.Json);
+        await client.PostAsJsonAsync("/api/drones", new { code = "PG-0900", nickname = "Two", type = "Analog" }, ApiFactory.Json);
+
+        var next = await client.GetFromJsonAsync<JsonElement>("/api/drones/next-code", ApiFactory.Json);
+
+        Assert.Equal("DABCN0022", next.GetProperty("code").GetString());
+    }
+
+    [PostgresFact]
     public async Task The_database_refuses_two_drones_with_the_same_code_in_different_case()
     {
         await using var database = await TestDatabase.CreateAsync();
