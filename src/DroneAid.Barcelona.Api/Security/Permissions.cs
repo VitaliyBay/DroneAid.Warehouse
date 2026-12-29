@@ -13,8 +13,9 @@ public static class Permissions
     public const string StockManage = "stock.manage";
     public const string UsersManage = "users.manage";
     public const string DonorLinksManage = "donor-links.manage";
+    public const string OrderListView = "order-list.view";
 
-    public static readonly IReadOnlyList<string> All = [DronesView, DronesEdit, StockView, StockManage, UsersManage, DonorLinksManage];
+    public static readonly IReadOnlyList<string> All = [DronesView, DronesEdit, StockView, StockManage, UsersManage, DonorLinksManage, OrderListView];
 }
 
 public static class Roles

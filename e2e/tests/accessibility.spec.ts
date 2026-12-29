@@ -76,6 +76,14 @@ for (const viewport of VIEWPORTS) {
       await expectNoViolations(page);
     });
 
+    test('order list', async ({ page, request }) => {
+      await createDroneViaApi(request, 'Digital');
+      await createDroneViaApi(request, 'Digital', 'No parts', []);
+      await page.goto('/drones/order-list');
+      await expect(page.getByRole('table')).toBeVisible();
+      await expectNoViolations(page);
+    });
+
     test('add-drone form with the components editor', async ({ page }) => {
       await page.goto('/drones/new');
       await page.getByRole('button', { name: /^Digital/ }).click();

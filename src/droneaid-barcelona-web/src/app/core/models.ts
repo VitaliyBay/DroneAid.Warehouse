@@ -40,7 +40,8 @@ export type Permission =
   | 'stock.view'
   | 'stock.manage'
   | 'users.manage'
-  | 'donor-links.manage';
+  | 'donor-links.manage'
+  | 'order-list.view';
 
 export const PERMISSIONS: readonly Permission[] = [
   'drones.view',
@@ -48,7 +49,8 @@ export const PERMISSIONS: readonly Permission[] = [
   'stock.view',
   'stock.manage',
   'users.manage',
-  'donor-links.manage'
+  'donor-links.manage',
+  'order-list.view'
 ];
 
 export type RoleName = 'SuperAdmin' | 'Mentor' | 'MentorViewer';
@@ -197,6 +199,38 @@ export interface DroneStatusSummary {
 export function countFor(summary: DroneStatusSummary, status: DroneStatus): number {
   const key = (status.charAt(0).toLowerCase() + status.slice(1)) as keyof DroneStatusSummary;
   return summary[key];
+}
+
+/** How an item is bought: single pieces, packs of one part, or kits of several parts. */
+export type OrderUnit = 'Piece' | 'Pack' | 'Kit';
+
+export interface OrderListPart {
+  name: string;
+  model: string | null;
+  quantity: number;
+}
+
+export interface OrderListItem extends OrderListPart {
+  unit: OrderUnit;
+  /** For a pack or a kit: the pieces the drones need from it. */
+  parts: OrderListPart[];
+}
+
+/** The parts to buy for the included drones, as they were at generatedAtUtc. */
+export interface OrderList {
+  generatedAtUtc: string;
+  analogCount: number;
+  digitalCount: number;
+  drones: {
+    id: string;
+    code: string;
+    nickname: string | null;
+    type: DroneType;
+    createdAtUtc: string;
+    included: boolean;
+    hasComponents: boolean;
+  }[];
+  items: OrderListItem[];
 }
 
 export interface DroneFilters {

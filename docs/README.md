@@ -31,6 +31,8 @@ This directory holds the product documentation for DroneAid Warehouse.
   documents below, which describe post-MVP direction.
 - [Drone component catalog](features/drone-component-catalog.md) lists the
   default parts, models, and SKUs for Analog and Digital drones.
+- [Order list](features/order-list.md) defines the list of parts to buy for
+  drones in To order, with printing and PDF.
 - [Drone code scanning](features/drone-code-scanning.md) defines finding a drone by
   scanning its QR code or barcode on Android and iPhone.
 - [Accessibility](features/accessibility.md) lists the WCAG 2.2 AA rules and how they are tested.

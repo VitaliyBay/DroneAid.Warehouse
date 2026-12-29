@@ -55,7 +55,8 @@ so the ESC quantity is 1 (it was 4 before the invoice models were applied).
 | --- | --- | --- |
 | HGLRC M100pro GPS module (6565) | 1 | Decided ([ADR-0002](../decisions/0002-default-components.md)): not a default; add it per drone when needed. |
 
-## Decisions to make
+## Packs
 
-- Confirm that the HQProp quantity (4 packs on the invoice) means one
-  four-propeller set per drone.
+- One HQProp pack holds four propellers (2 CCW + 2 CW), so each drone needs one
+  pack. Confirmed by the product owner on 2026-12-29; the 4 packs on the invoice
+  are for 4 drones.

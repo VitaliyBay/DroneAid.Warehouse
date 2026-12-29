@@ -77,8 +77,10 @@ What the suite covers:
   opens the drone (plain code and link forms), so does a printed text code, also upside down, unknown codes offer to add the
   drone, photos without a code show a message, and Chrome's fake camera proves
   the live scanner starts. Real phone cameras are tested by hand (see below).
+- **Order list:** totals follow the ticked drones, the warning for drones without components, the print view, and the
+  permission given to one account.
 - **Responsive and language:** no horizontal scrolling at phone, tablet, laptop,
-  and desktop widths on the list, the detail page and the add-drone form with its
+  and desktop widths on the list, the detail page, the order list and the add-drone form with its
   components editor; the status tiles fill one row on laptop and desktop (four
   per row on tablet, two on phones); language switching and persistence.
 

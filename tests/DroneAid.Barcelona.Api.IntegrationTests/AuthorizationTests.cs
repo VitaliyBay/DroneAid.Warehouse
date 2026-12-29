@@ -30,6 +30,7 @@ public sealed class AuthorizationTests
         ("POST", $"/api/drones/{Id}/videos", Permissions.DronesEdit),
         ("PUT", $"/api/drones/{Id}/videos/{Id}", Permissions.DronesEdit),
         ("DELETE", $"/api/drones/{Id}/videos/{Id}", Permissions.DronesEdit),
+        ("GET", "/api/order-list", Permissions.OrderListView),
         ("GET", "/api/inventory/component-types", Permissions.StockView),
         ("GET", "/api/inventory/build-capacity", Permissions.StockView),
         ("GET", "/api/inventory/drone-requests", Permissions.StockView),
