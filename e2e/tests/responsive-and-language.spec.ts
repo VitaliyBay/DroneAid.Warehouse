@@ -25,6 +25,31 @@ test.describe('Responsive layout', () => {
     });
   }
 
+  // 360px is the CSS width of common Android phones (for example the Galaxy S25).
+  for (const width of [320, 360, 768, 1366]) {
+    test(`section buttons stay inside their card in every language (${width}px)`, async ({ page, request }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const drone = await createDroneViaApi(request, 'Analog');
+      await page.goto(`/drones/${drone.id}`);
+      await expect(page.locator('#issues-title button')).toBeVisible();
+
+      for (const language of ['en', 'uk', 'es', 'ca']) {
+        await page.locator('#language').selectOption(language);
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        const outside = await page.locator('.da-card h2 button').evaluateAll((buttons) =>
+          buttons
+            .filter((button) => {
+              const card = button.closest('.da-card')!;
+              const padding = parseFloat(getComputedStyle(card).paddingRight);
+              return button.getBoundingClientRect().right > card.getBoundingClientRect().right - padding + 1;
+            })
+            .map((button) => button.textContent)
+        );
+        expect(outside, language).toEqual([]);
+      }
+    });
+  }
+
   for (const viewport of VIEWPORTS) {
     test(`the add-drone form and components editor fit a ${viewport.name} (${viewport.width}px)`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
