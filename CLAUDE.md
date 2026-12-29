@@ -94,7 +94,8 @@ discovered work as an issue. `docs/TODO.md` is a historical checklist and is no 
 - `/product-discovery` — clarify an unclear idea into a feature spec before code exists.
 - `/verify` — full local quality gate. `/verify-local-stack` — start and check the Docker stack without deleting data.
 - `/review-change` — review a change before handoff. `/adr` — record a decision.
-- Agents: `architecture-reviewer`, `test-engineer`, `frontend-reviewer`. Built-in: `/code-review`, `/security-review`,
+- Agents: `product-reviewer` (brainstorm or review an idea before code), `architecture-reviewer`, `test-engineer`,
+  `frontend-reviewer`. Built-in: `/code-review`, `/security-review`,
   `/simplify`.
 - Optional `.githooks/pre-commit` (enable with `scripts/enable-git-hooks.ps1`).
 - Guide for humans: [docs/ai-workflow.md](docs/ai-workflow.md).
