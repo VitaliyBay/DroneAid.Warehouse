@@ -201,6 +201,26 @@ public sealed class DronesEndpointsTests
         Assert.Equal(0, summary.GetProperty("digital").GetInt32());
     }
 
+    [Theory]
+    [InlineData(new string[0], "DABCN0001")]
+    [InlineData(new[] { "DABCN0001", "DABCN0021", "DABCN0007" }, "DABCN0022")]
+    [InlineData(new[] { "dabcn0021", "NEW-500", "DABCN-900", "DABCN1234567" }, "DABCN0022")]
+    [InlineData(new[] { "DABCN9999" }, "DABCN10000")]
+    [InlineData(new[] { "DABCN999999" }, null)]
+    public async Task Next_code_follows_the_highest_number_in_use(string[] existing, string? expected)
+    {
+        using var factory = new ApiFactory();
+        foreach (var code in existing)
+        {
+            await CreateDrone(factory, code, "Falcon", "Analog");
+        }
+
+        var response = await factory.CreateClient().GetAsync("/api/drones/next-code");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, (await response.ReadJsonAsync()).GetProperty("code").GetString());
+    }
+
     [Fact]
     public async Task Default_components_endpoint_returns_each_types_parts()
     {

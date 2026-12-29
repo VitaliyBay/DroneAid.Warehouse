@@ -344,8 +344,16 @@
   align-items: center;
   font-size: 1.2rem;
   display: flex;
+  flex-wrap: wrap; // a long translated button moves below the title instead of leaving the card
   gap: var(--da-space-2);
   justify-content: space-between;
+
+  // On the narrowest phones the longest labels are wider than the card, so they may take two lines.
+  .da-btn {
+    line-height: 1.2;
+    max-width: 100%;
+    white-space: normal;
+  }
 }
 
 .comp {

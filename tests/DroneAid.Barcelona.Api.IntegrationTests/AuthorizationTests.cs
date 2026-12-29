@@ -21,6 +21,7 @@ public sealed class AuthorizationTests
         ("GET", "/api/drones/component-catalog", Permissions.DronesView),
         ("GET", $"/api/drones/{Id}", Permissions.DronesView),
         ("GET", "/api/drones/by-code/DABCN0001", Permissions.DronesView),
+        ("GET", "/api/drones/next-code", Permissions.DronesEdit),
         ("POST", "/api/drones", Permissions.DronesEdit),
         ("PUT", $"/api/drones/{Id}", Permissions.DronesEdit),
         ("PUT", $"/api/drones/{Id}/components", Permissions.DronesEdit),

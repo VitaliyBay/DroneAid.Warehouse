@@ -130,6 +130,21 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return Ok(catalog);
     }
 
+    /// <summary>
+    /// The next sequential code, offered by the add-drone form. It is a suggestion, not a reservation:
+    /// the user may save another code, and creating the drone checks uniqueness.
+    /// </summary>
+    [Authorize(Policy = Permissions.DronesEdit)]
+    [HttpGet("next-code")]
+    public async Task<ActionResult<NextDroneCodeResponse>> NextCode(CancellationToken cancellationToken)
+    {
+        var codes = await database.Drones.AsNoTracking()
+            .Where(drone => drone.NormalizedCode.StartsWith(DroneCodes.Prefix))
+            .Select(drone => drone.NormalizedCode)
+            .ToListAsync(cancellationToken);
+        return Ok(new NextDroneCodeResponse(DroneCodes.Next(codes)));
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<DroneDetailResponse>> Get(Guid id, CancellationToken cancellationToken)
     {

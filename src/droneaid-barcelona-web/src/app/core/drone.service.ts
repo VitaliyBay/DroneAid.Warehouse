@@ -65,6 +65,11 @@ export class DroneService {
     return this.http.get<ComponentCatalogEntry[]>(`${this.base}/component-catalog`);
   }
 
+  /** The next sequential code, or null when there is none left. A suggestion only: nothing is reserved. */
+  nextCode(): Observable<{ code: string | null }> {
+    return this.http.get<{ code: string | null }>(`${this.base}/next-code`);
+  }
+
   get(id: string): Observable<DroneDetail> {
     return this.http.get<DroneDetail>(`${this.base}/${id}`);
   }

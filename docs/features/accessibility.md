@@ -25,7 +25,8 @@ Status: implemented (#24). The app is checked against **WCAG 2.2 level A and AA*
 - **axe-core** (`@axe-core/playwright`, WCAG 2.2 A/AA tags) on the sign-in page (also with an error), drone list (also
   filtered with no result), drone detail (with an issue and a video), add-drone form (with components editor and with
   validation errors) and the scanner dialog, each at phone (375 px) and desktop (1366 px) widths, plus the list in
-  Ukrainian, Spanish and Catalan.
+  Ukrainian, Spanish and Catalan. The page is scrolled to the top first, because axe reports a button that is
+  partly scrolled under the sticky app bar as too small.
 - Keyboard and screen-reader behavior: page titles in two languages, skip link, focus after navigation, field-error
   association, focus trap and focus return in the scanner dialog.
 

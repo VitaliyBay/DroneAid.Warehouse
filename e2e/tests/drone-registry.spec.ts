@@ -65,6 +65,17 @@ test.describe('Drone registry', () => {
     await expect(page).toHaveURL(/\/drones\/new$/);
   });
 
+  test('suggests the next sequential number, which can be changed', async ({ page }) => {
+    // The answer is fixed here because parallel tests keep adding drones; the API tests cover the calculation.
+    await page.route('**/api/drones/next-code', (route) => route.fulfill({ json: { code: 'DABCN0022' } }));
+    await page.goto('/drones/new');
+    await expect(page.locator('#code')).toHaveValue('0022');
+    await expect(page.locator('#code-hint')).toContainText('DABCN0022');
+
+    await page.locator('#code').fill('30');
+    await expect(page.locator('#code-hint')).toContainText('DABCN0030');
+  });
+
   test('completes a short number with the DABCN prefix and zeros', async ({ page }) => {
     await page.goto('/drones/new');
     await page.locator('#code').fill('.21');

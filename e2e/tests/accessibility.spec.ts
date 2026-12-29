@@ -12,6 +12,9 @@ const VIEWPORTS = [
 ];
 
 async function expectNoViolations(page: Page): Promise<void> {
+  // From the top of the page: axe measures only the visible part of a button that is scrolled under the sticky app bar,
+  // and reports it as too small. Elements further down are still checked.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const summary = results.violations.map(
     (violation) =>
