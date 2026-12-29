@@ -14,13 +14,20 @@ public sealed record DroneBuildConfiguration(
 /// </summary>
 public static class DroneBuildConfigurations
 {
+    public const string FlightController = "Flight controller";
+    public const string FlightControllerModel = "Pilotix F405 V3, from Stack DIY Kit (SKU 5201)";
+    public const string SpeedController = "Electronic speed controller";
+    public const string SpeedControllerModel = "Pilotix 60A V1.0 4-in-1, from Stack DIY Kit (SKU 5201)";
+    public const string Propeller = "Propeller";
+    public const string PropellerModel = "HQProp LR 3-Blade 10\" BiGlass Fibre Reinforced Nylon, 2 CCW + 2 CW (SKU LR10X5X3B-GRN/2)";
+
     private static readonly DroneComponentRequirement[] SharedAirframe =
     [
         new("Frame", 1, "Pilotix PT10 V3 frame (SKU 5769)"),
-        new("Flight controller", 1, "Pilotix F405 V3, from Stack DIY Kit (SKU 5201)"),
-        new("Electronic speed controller", 1, "Pilotix 60A V1.0 4-in-1, from Stack DIY Kit (SKU 5201)"),
+        new(FlightController, 1, FlightControllerModel),
+        new(SpeedController, 1, SpeedControllerModel),
         new("Motor", 4, "Pilotix 3115 900KV with plastic pipes and plug (SKU 5193)"),
-        new("Propeller", 4, "HQProp LR 3-Blade 10\" BiGlass Fibre Reinforced Nylon, 2 CCW + 2 CW (SKU LR10X5X3B-GRN/2)")
+        new(Propeller, 4, PropellerModel)
     ];
 
     private static readonly DroneComponentRequirement[] SharedEnd =
