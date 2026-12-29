@@ -50,6 +50,22 @@ public sealed class PostgresApiTests
     }
 
     [PostgresFact]
+    public async Task Drones_without_a_nickname_are_stored_and_searched()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        using var factory = CreateFactory(database);
+        using var client = await factory.CreateSignedInClientAsync();
+        var created = await client.PostAsJsonAsync("/api/drones", new { code = "PG-0100", type = "Analog", status = "ToAssemble" }, ApiFactory.Json);
+        await client.PostAsJsonAsync("/api/drones", new { code = "PG-0101", nickname = "Falcon", type = "Analog" }, ApiFactory.Json);
+
+        var found = await client.GetFromJsonAsync<JsonElement>("/api/drones?search=falc", ApiFactory.Json);
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal("PG-0101", Assert.Single(found.EnumerateArray()).GetProperty("code").GetString());
+        Assert.Equal(1, await database.ScalarAsync<long>("""SELECT count(*) FROM drones WHERE "Nickname" IS NULL AND "Status" = 'ToAssemble'"""));
+    }
+
+    [PostgresFact]
     public async Task The_database_refuses_two_drones_with_the_same_code_in_different_case()
     {
         await using var database = await TestDatabase.CreateAsync();

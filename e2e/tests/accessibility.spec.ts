@@ -85,6 +85,7 @@ for (const viewport of VIEWPORTS) {
 
     test('add-drone form with validation errors', async ({ page }) => {
       await page.goto('/drones/new');
+      await page.locator('#status').selectOption('Assembled');
       await page.getByRole('button', { name: 'Save drone' }).click();
       await expect(page.locator('#nickname-error')).toBeVisible();
       await expectNoViolations(page);
@@ -192,6 +193,7 @@ test.describe('Keyboard and screen reader support', () => {
 
   test('a field error is announced with its field', async ({ page }) => {
     await page.goto('/drones/new');
+    await page.locator('#status').selectOption('Assembled');
     await page.getByRole('button', { name: 'Save drone' }).click();
 
     const nickname = page.locator('#nickname');

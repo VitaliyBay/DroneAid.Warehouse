@@ -43,7 +43,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
             var lower = term.ToLowerInvariant();
 #pragma warning disable CA1304, CA1311, CA1862 // Translated to SQL by EF Core (lower(...) LIKE ...), so the .NET culture does not apply.
             query = query.Where(drone =>
-                drone.NormalizedCode.Contains(upper) || drone.Nickname.ToLower().Contains(lower));
+                drone.NormalizedCode.Contains(upper) || (drone.Nickname != null && drone.Nickname.ToLower().Contains(lower)));
 #pragma warning restore CA1304, CA1311, CA1862
         }
 
@@ -81,6 +81,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return Ok(new DroneStatusSummaryResponse(
             counts.Sum(item => item.Count),
             CountOf(DroneStatus.ToOrder),
+            CountOf(DroneStatus.ToAssemble),
             CountOf(DroneStatus.Assembled),
             CountOf(DroneStatus.InTesting),
             CountOf(DroneStatus.NeedsRepair),
@@ -173,7 +174,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         [FromBody] CreateDroneRequest request,
         CancellationToken cancellationToken)
     {
-        var error = ValidateIdentity(request.Code, request.Nickname, request.Type);
+        var error = ValidateIdentity(request.Code, request.Nickname, request.Type, request.Status ?? DroneStatus.ToOrder);
         if (error is not null)
         {
             return BadRequest(Message(error));
@@ -196,7 +197,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         {
             Code = code,
             NormalizedCode = Normalize(code),
-            Nickname = request.Nickname!.Trim(),
+            Nickname = Clean(request.Nickname),
             Type = request.Type!.Value,
             Status = request.Status ?? DroneStatus.ToOrder
         };
@@ -229,7 +230,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
             return NotFound(Message(new ApiError("drone.notFound", "The drone could not be found.")));
         }
 
-        var error = ValidateIdentity(request.Code, request.Nickname, request.Type);
+        var error = ValidateIdentity(request.Code, request.Nickname, request.Type, request.Status);
         if (error is not null)
         {
             return BadRequest(Message(error));
@@ -248,7 +249,7 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
 
         drone.Code = code;
         drone.NormalizedCode = Normalize(code);
-        drone.Nickname = request.Nickname!.Trim();
+        drone.Nickname = Clean(request.Nickname);
         drone.Type = request.Type!.Value;
         if (drone.Status != request.Status.Value)
         {
@@ -481,7 +482,10 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
-    private static ApiError? ValidateIdentity(string? code, string? nickname, DroneType? type)
+    /// <summary>An assembled drone has a name; before that its code is enough.</summary>
+    private static bool NeedsNickname(DroneStatus status) => status is not (DroneStatus.ToOrder or DroneStatus.ToAssemble);
+
+    private static ApiError? ValidateIdentity(string? code, string? nickname, DroneType? type, DroneStatus? status)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -493,12 +497,12 @@ public sealed class DronesController(DroneAidDbContext database, ILogger<DronesC
             return new ApiError("drone.code.tooLong", "The drone code can have at most 50 characters.");
         }
 
-        if (string.IsNullOrWhiteSpace(nickname))
+        if (string.IsNullOrWhiteSpace(nickname) && status is { } chosen && NeedsNickname(chosen))
         {
             return new ApiError("drone.nickname.required", "Enter a nickname for the drone.");
         }
 
-        if (nickname.Trim().Length > 100)
+        if (nickname?.Trim().Length > 100)
         {
             return new ApiError("drone.nickname.tooLong", "The nickname can have at most 100 characters.");
         }

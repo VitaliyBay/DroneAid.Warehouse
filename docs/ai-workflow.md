@@ -31,6 +31,8 @@ Built-in commands that complement them: `/code-review`, `/security-review`, `/si
 
 ## Agents
 
+- **product-reviewer**: brainstorms an idea or reviews a spec from the user's side: options, edge cases, smallest scope.
+  Use it before `/product-discovery` writes the spec.
 - **architecture-reviewer**: API/web/database boundaries, workflow and authorization rules, migrations, ADR need.
 - **test-engineer**: writes missing tests; reproduces bugs with failing tests.
 - **frontend-reviewer**: design tokens, a11y, responsive layouts at four widths, translations.

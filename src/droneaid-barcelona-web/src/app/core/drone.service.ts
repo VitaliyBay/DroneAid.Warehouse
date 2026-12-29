@@ -16,7 +16,7 @@ import {
 
 export interface DroneIdentity {
   code: string;
-  nickname: string;
+  nickname: string | null;
   type: DroneType;
   status: DroneStatus;
 }

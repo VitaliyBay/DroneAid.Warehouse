@@ -38,6 +38,7 @@ export const uk: Messages = {
   'login.failed': 'Не вдалося увійти. Перевірте, чи працює застосунок, і спробуйте ще раз.',
 
   'status.ToOrder': 'Потрібно замовити',
+  'status.ToAssemble': 'Потрібно зібрати',
   'status.Assembled': 'Зібраний',
   'status.InTesting': 'На тестах',
   'status.NeedsRepair': 'Потребує ремонту',
@@ -118,6 +119,7 @@ export const uk: Messages = {
   'detail.details': 'Деталі',
   'detail.code': 'Код',
   'detail.nickname': 'Прізвисько',
+  'detail.noNickname': 'Ще без прізвиська',
   'detail.type': 'Тип',
   'detail.statusSince': 'Статус із',
   'detail.added': 'Додано',
@@ -156,6 +158,7 @@ export const uk: Messages = {
   'form.nickname': 'Прізвисько',
   'form.nicknamePlaceholder': 'Наприклад, Сокіл',
   'form.nicknameError': 'Введіть прізвисько (до 100 символів).',
+  'form.nicknameOptional': 'Поки що можна не заповнювати. Прізвисько стане обов’язковим, коли дрон буде зібраний.',
   'form.nicknameDuplicate': 'Інший дрон уже має таке прізвисько. Ви все одно можете зберегти.',
   'form.type': 'Тип дрона',
   'form.typeError': 'Оберіть «Аналоговий» або «Цифровий».',

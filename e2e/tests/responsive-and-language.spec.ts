@@ -73,9 +73,17 @@ test.describe('Responsive layout', () => {
       const tops = await tiles.evaluateAll((elements) =>
         new Set(elements.map((element) => Math.round(element.getBoundingClientRect().top))).size
       );
-      // Phone: two columns, tablet: four, laptop and desktop: all seven in a single row.
-      const expectedRows = viewport.width >= 1024 ? 1 : viewport.width >= 640 ? 2 : 4;
-      expect(tops).toBe(expectedRows);
+      // Eight statuses. Phone: two columns, from tablet up: two rows of four.
+      expect(tops).toBe(viewport.width >= 640 ? 2 : 4);
+
+      for (const language of ['en', 'uk', 'es', 'ca']) {
+        await page.locator('#language').selectOption(language);
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        const cut = await tiles.evaluateAll((elements) =>
+          elements.filter((element) => element.scrollWidth > element.clientWidth).map((element) => element.textContent)
+        );
+        expect(cut, language).toEqual([]);
+      }
     });
   }
 });

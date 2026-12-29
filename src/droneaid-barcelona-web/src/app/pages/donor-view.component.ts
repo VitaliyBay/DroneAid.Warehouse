@@ -25,8 +25,10 @@ import { LanguageSwitcherComponent } from '../i18n/language-switcher.component';
       @if (drone(); as d) {
         <section class="da-card donor-card" aria-labelledby="donor-title">
           <p class="da-eyebrow">{{ i18n.t('donor.eyebrow') }}</p>
-          <div class="head-code">{{ d.code }}</div>
-          <h1 id="donor-title" tabindex="-1">{{ d.nickname }}</h1>
+          @if (d.nickname) {
+            <div class="head-code">{{ d.code }}</div>
+          }
+          <h1 id="donor-title" tabindex="-1">{{ d.nickname ?? d.code }}</h1>
           <div class="head-row">
             <span [class]="'da-status ' + statusClass(d.status)">{{ i18n.t('status.' + d.status) }}</span>
             <span class="da-pill head-pill">{{ i18n.t('type.' + d.type) }}</span>

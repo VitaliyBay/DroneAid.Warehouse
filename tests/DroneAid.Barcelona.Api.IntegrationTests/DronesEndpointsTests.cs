@@ -64,7 +64,6 @@ public sealed class DronesEndpointsTests
 
     [Theory]
     [InlineData("", "Falcon", "Analog", "drone.code.required")]
-    [InlineData("DAB1", "", "Analog", "drone.nickname.required")]
     [InlineData("DAB1", "Falcon", null, "drone.type.required")]
     public async Task Create_rejects_missing_identity_fields_with_400(string code, string nickname, string? type, string expectedCode)
     {
@@ -149,6 +148,7 @@ public sealed class DronesEndpointsTests
 
     [Theory]
     [InlineData("ToOrder")]
+    [InlineData("ToAssemble")]
     [InlineData("Assembled")]
     [InlineData("InTesting")]
     [InlineData("NeedsRepair")]
@@ -184,6 +184,74 @@ public sealed class DronesEndpointsTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("ToOrder", "")]
+    [InlineData("ToAssemble", "  ")]
+    public async Task A_drone_that_is_not_assembled_needs_no_nickname(string? status, string? nickname)
+    {
+        using var factory = new ApiFactory();
+
+        var response = await factory.PostAsync("/api/drones", new { code = "DABCN0001", nickname, type = "Analog", status });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var drone = await response.ReadJsonAsync();
+        Assert.Equal(JsonValueKind.Null, drone.GetProperty("nickname").ValueKind);
+        Assert.Equal(status ?? "ToOrder", drone.GetProperty("status").GetString());
+    }
+
+    [Theory]
+    [InlineData("Assembled")]
+    [InlineData("InTesting")]
+    [InlineData("NeedsRepair")]
+    [InlineData("AwaitingShipment")]
+    [InlineData("Shipped")]
+    [InlineData("Delivered")]
+    public async Task From_assembled_on_a_drone_needs_a_nickname(string status)
+    {
+        using var factory = new ApiFactory();
+        var drone = await (await factory.PostAsync("/api/drones", new { code = "DABCN0001", type = "Analog" })).ReadJsonAsync();
+
+        var created = await factory.PostAsync("/api/drones", new { code = "DABCN0002", type = "Analog", status });
+        var unnamed = await factory.PutAsync($"/api/drones/{Id(drone)}", new { code = "DABCN0001", nickname = " ", type = "Analog", status });
+        var named = await factory.PutAsync($"/api/drones/{Id(drone)}", new { code = "DABCN0001", nickname = " Falcon ", type = "Analog", status });
+
+        Assert.Equal(HttpStatusCode.BadRequest, created.StatusCode);
+        Assert.Equal("drone.nickname.required", (await created.ReadJsonAsync()).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, unnamed.StatusCode);
+        Assert.Equal("drone.nickname.required", (await unnamed.ReadJsonAsync()).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.OK, named.StatusCode);
+        Assert.Equal("Falcon", (await named.ReadJsonAsync()).GetProperty("nickname").GetString());
+    }
+
+    [Fact]
+    public async Task A_drone_that_goes_back_a_status_keeps_its_nickname_and_may_lose_it()
+    {
+        using var factory = new ApiFactory();
+        var drone = await (await factory.PostAsync("/api/drones", new { code = "DABCN0001", nickname = "Falcon", type = "Analog", status = "Assembled" })).ReadJsonAsync();
+
+        var back = await factory.PutAsync($"/api/drones/{Id(drone)}", new { code = "DABCN0001", nickname = "Falcon", type = "Analog", status = "ToAssemble" });
+        var cleared = await factory.PutAsync($"/api/drones/{Id(drone)}", new { code = "DABCN0001", nickname = "", type = "Analog", status = "ToAssemble" });
+
+        Assert.Equal("Falcon", (await back.ReadJsonAsync()).GetProperty("nickname").GetString());
+        Assert.Equal(JsonValueKind.Null, (await cleared.ReadJsonAsync()).GetProperty("nickname").ValueKind);
+    }
+
+    [Fact]
+    public async Task Search_works_with_drones_that_have_no_nickname()
+    {
+        using var factory = new ApiFactory();
+        await factory.PostAsync("/api/drones", new { code = "DABCN0001", type = "Analog" });
+        await CreateDrone(factory, "DABCN0002", "Falcon", "Analog");
+        var client = factory.CreateClient();
+
+        var byNickname = await (await client.GetAsync("/api/drones?search=falc")).ReadJsonAsync();
+        var byCode = await (await client.GetAsync("/api/drones?search=0001")).ReadJsonAsync();
+
+        Assert.Equal("DABCN0002", Assert.Single(byNickname.EnumerateArray()).GetProperty("code").GetString());
+        Assert.Equal("DABCN0001", Assert.Single(byCode.EnumerateArray()).GetProperty("code").GetString());
+    }
+
     [Fact]
     public async Task Summary_counts_drones_per_status()
     {
@@ -196,6 +264,7 @@ public sealed class DronesEndpointsTests
 
         Assert.Equal(2, summary.GetProperty("total").GetInt32());
         Assert.Equal(1, summary.GetProperty("toOrder").GetInt32());
+        Assert.Equal(0, summary.GetProperty("toAssemble").GetInt32());
         Assert.Equal(1, summary.GetProperty("needsRepair").GetInt32());
         Assert.Equal(2, summary.GetProperty("analog").GetInt32());
         Assert.Equal(0, summary.GetProperty("digital").GetInt32());

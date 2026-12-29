@@ -10,6 +10,7 @@ public enum DroneType
 public enum DroneStatus
 {
     ToOrder,
+    ToAssemble,
     Assembled,
     InTesting,
     NeedsRepair,
@@ -32,7 +33,8 @@ public sealed class Drone
 
     public string NormalizedCode { get; set; } = string.Empty;
 
-    public string Nickname { get; set; } = string.Empty;
+    /// <summary>Null until the drone gets a name; required from <see cref="DroneStatus.Assembled"/> on.</summary>
+    public string? Nickname { get; set; }
 
     public DroneType Type { get; set; }
 

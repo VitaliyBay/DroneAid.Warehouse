@@ -36,7 +36,7 @@ public sealed record VideoRequest(string? Url, string? Label, DateOnly? TestedOn
 public sealed record DroneSummaryResponse(
     Guid Id,
     string Code,
-    string Nickname,
+    string? Nickname,
     DroneType Type,
     DroneStatus Status,
     int ComponentCount,
@@ -65,7 +65,7 @@ public sealed record DroneVideoResponse(
 public sealed record DroneDetailResponse(
     Guid Id,
     string Code,
-    string Nickname,
+    string? Nickname,
     DroneType Type,
     DroneStatus Status,
     DateTimeOffset StatusChangedAtUtc,
@@ -78,6 +78,7 @@ public sealed record DroneDetailResponse(
 public sealed record DroneStatusSummaryResponse(
     int Total,
     int ToOrder,
+    int ToAssemble,
     int Assembled,
     int InTesting,
     int NeedsRepair,

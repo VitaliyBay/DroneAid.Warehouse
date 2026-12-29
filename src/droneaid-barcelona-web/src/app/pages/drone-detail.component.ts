@@ -27,8 +27,10 @@ const COLLAPSED_COMPONENTS = 7;
     @if (drone(); as d) {
       <div class="detail-head">
         <div>
-          <div class="head-code">{{ d.code }}</div>
-          <h1>{{ d.nickname }}</h1>
+          @if (d.nickname) {
+            <div class="head-code">{{ d.code }}</div>
+          }
+          <h1>{{ d.nickname ?? d.code }}</h1>
           <div class="head-row">
             <span class="da-status" [class]="'da-status ' + statusClass(d.status)">{{ i18n.t('status.' + d.status) }}</span>
             <span class="da-pill head-pill">{{ i18n.t('type.' + d.type) }}</span>
@@ -53,7 +55,7 @@ const COLLAPSED_COMPONENTS = 7;
             <h2 id="details-title">{{ i18n.t('detail.details') }}</h2>
             <ul class="facts">
               <li><span>{{ i18n.t('detail.code') }}</span><b>{{ d.code }}</b></li>
-              <li><span>{{ i18n.t('detail.nickname') }}</span><b>{{ d.nickname }}</b></li>
+              <li><span>{{ i18n.t('detail.nickname') }}</span><b>{{ d.nickname ?? i18n.t('detail.noNickname') }}</b></li>
               <li><span>{{ i18n.t('detail.type') }}</span><b>{{ i18n.t('type.' + d.type) }}</b></li>
               <li><span>{{ i18n.t('common.status') }}</span><b>{{ i18n.t('status.' + d.status) }}</b></li>
               <li><span>{{ i18n.t('detail.statusSince') }}</span><b>{{ i18n.date(d.statusChangedAtUtc) }}</b></li>

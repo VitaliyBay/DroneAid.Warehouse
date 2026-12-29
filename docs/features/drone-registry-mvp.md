@@ -16,7 +16,7 @@ of scope until this registry is in use.
 
 In scope:
 
-- create a drone manually from a code, nickname, and drone type;
+- create a drone manually from a code, drone type, and (once it has one) nickname;
 - list drones with search and filters;
 - view a drone's detail page;
 - edit a drone's data, status, components, issues, and video links;
@@ -34,7 +34,7 @@ MVP experience.
 | Field | Rules |
 | --- | --- |
 | Code | Required, unique. When adding a drone the form shows the fixed prefix `DABCN` and fills in the next sequential number (the highest `DABCN` number in use plus one; gaps are not filled). The user can replace it, typing only the number: `21` or `.21` gives `DABCN0021` (digits only, padded to four, at most six). A scanned code with another shape is kept as plain text; editing a drone shows the full code as text (for example `DABCN0001`). Compared case-insensitively. May be edited later; uniqueness is re-checked. |
-| Nickname | Required, free text. Need not be unique, but the form warns about duplicates. |
+| Nickname | Free text, at most 100 characters. Optional while the drone is `To order` or `To assemble`, required in every later status: an assembled drone has a name. Need not be unique, but the form warns about duplicates. Without a nickname the code is the title wherever the nickname would be, and the details say "No nickname yet". |
 | Type | Required: `Analog` or `Digital`. Drives the default component list. |
 | Status | One of the MVP statuses below. |
 | Components | List of component entries, auto-loaded from the type and editable. |
@@ -48,7 +48,8 @@ Statuses are set directly by the user, with no enforced transitions:
 
 | Status | Meaning |
 | --- | --- |
-| To order | The drone is planned and its parts still have to be ordered. |
+| To order | The drone is not here yet: its parts still have to be ordered, or are on their way. |
+| To assemble | The drone's parts are here, but it is not assembled yet. |
 | Assembled | Built and ready for flight tests. |
 | In testing | Currently being flight-tested or checked. |
 | Needs repair | Has at least one problem to fix before it can go on. |
@@ -128,7 +129,7 @@ the link, never the video).
 | `GET /api/drones/by-code/{code}` | Drone with components, issues, and videos for an exact code (case-insensitive); used by [code scanning](drone-code-scanning.md). 404 `drone.code.notFound` if none. |
 | `GET /api/drones/{id}` | Drone with components, issues, and videos. |
 | `POST /api/drones` | Create; components default from the type when omitted. |
-| `PUT /api/drones/{id}` | Edit code, nickname, type, status. |
+| `PUT /api/drones/{id}` | Edit code, nickname, type, status. 400 `drone.nickname.required` when a status from `Assembled` on has no nickname (also on create). |
 | `PUT /api/drones/{id}/components` | Replace the drone's component list. |
 | `POST/PUT /api/drones/{id}/issues[/{issueId}]` | Report or edit an issue (including resolving). |
 | `POST/PUT/DELETE /api/drones/{id}/videos[/{videoId}]` | Add, edit, or remove a video link. |
@@ -140,8 +141,8 @@ translated by the web app; see [Localization](localization.md)) with 400 (invali
 
 ## Workflow
 
-1. The user selects **Add drone**, keeps or changes the suggested code, and enters
-   the nickname and type.
+1. The user selects **Add drone**, keeps or changes the suggested code, and chooses
+   the status and type. The nickname can wait until the drone is assembled.
 2. The application shows the type's default components; the user may adjust
    them before or after saving.
 3. The drone appears in the list. The user can open it to review or update any
@@ -172,7 +173,9 @@ the record shows only when it was last updated.
 
 ## Validation and rules
 
-- Code and nickname cannot be blank; code must be unique.
+- Code cannot be blank and must be unique.
+- Nickname cannot be blank from `Assembled` on. Going back to an earlier status
+  keeps the nickname; it can be cleared only in `To order` and `To assemble`.
 - Type must be `Analog` or `Digital`.
 - Component quantities must be whole numbers of at least one.
 - Video links must be `https` URLs.
@@ -188,10 +191,12 @@ Layouts are verified at each of those sizes.
 
 ## Acceptance criteria
 
-- A user can create a drone with only code, nickname, and type, and sees the
+- A user can create a drone with only a code and a type, and sees the
   correct default components.
 - The add-drone form opens with the next sequential number already filled in, and
   the user can save another number instead.
+- Choosing `Assembled` or a later status for a drone without a nickname asks for
+  the nickname and does not save without it.
 - Creating a drone with an existing code is rejected with a clear message.
 - Searching by part of a code or nickname finds the drone; status and type
   filters narrow the results and can be cleared.
@@ -201,9 +206,8 @@ Layouts are verified at each of those sizes.
 - Section titles and their buttons stay inside the card in all four languages; a
   button that does not fit beside the title moves below it.
 - Video links open the cloud-storage page in a new tab.
-- All of the above work on phone, tablet, laptop, and desktop widths. The seven
-  status tiles are two per row on phones, four on tablets and one row of seven
-  from laptop width; the add-drone form is wider from laptop width so component
+- All of the above work on phone, tablet, laptop, and desktop widths. The eight
+  status tiles are two per row on phones and two rows of four from tablet width; the add-drone form is wider from laptop width so component
   model names fit. Verified by hand and by Playwright at 375, 768, 1366 and
   1920 px (#5).
 

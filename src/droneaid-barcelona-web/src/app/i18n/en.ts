@@ -40,6 +40,7 @@ export const en = {
   'login.failed': 'We could not sign you in. Check that the application is available and try again.',
 
   'status.ToOrder': 'To order',
+  'status.ToAssemble': 'To assemble',
   'status.Assembled': 'Assembled',
   'status.InTesting': 'In testing',
   'status.NeedsRepair': 'Needs repair',
@@ -120,6 +121,7 @@ export const en = {
   'detail.details': 'Details',
   'detail.code': 'Code',
   'detail.nickname': 'Nickname',
+  'detail.noNickname': 'No nickname yet',
   'detail.type': 'Type',
   'detail.statusSince': 'Status since',
   'detail.added': 'Added',
@@ -158,6 +160,7 @@ export const en = {
   'form.nickname': 'Nickname',
   'form.nicknamePlaceholder': 'For example, Falcon',
   'form.nicknameError': 'Enter a nickname (up to 100 characters).',
+  'form.nicknameOptional': 'You can leave this empty for now. A drone needs a nickname once it is assembled.',
   'form.nicknameDuplicate': 'Another drone already uses this nickname. You can still save.',
   'form.type': 'Drone type',
   'form.typeError': 'Choose Analog or Digital.',

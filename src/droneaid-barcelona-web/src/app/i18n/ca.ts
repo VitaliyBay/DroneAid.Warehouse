@@ -38,6 +38,7 @@ export const ca: Messages = {
   'login.failed': 'No hem pogut iniciar la teva sessió. Comprova que l’aplicació estigui disponible i torna-ho a provar.',
 
   'status.ToOrder': 'Per demanar',
+  'status.ToAssemble': 'Per muntar',
   'status.Assembled': 'Muntat',
   'status.InTesting': 'En proves',
   'status.NeedsRepair': 'Necessita reparació',
@@ -118,6 +119,7 @@ export const ca: Messages = {
   'detail.details': 'Detalls',
   'detail.code': 'Codi',
   'detail.nickname': 'Sobrenom',
+  'detail.noNickname': 'Encara sense sobrenom',
   'detail.type': 'Tipus',
   'detail.statusSince': 'Estat des de',
   'detail.added': 'Afegit',
@@ -156,6 +158,7 @@ export const ca: Messages = {
   'form.nickname': 'Sobrenom',
   'form.nicknamePlaceholder': 'Per exemple, Falcó',
   'form.nicknameError': 'Introdueix un sobrenom (fins a 100 caràcters).',
+  'form.nicknameOptional': 'Ho pots deixar buit de moment. El dron necessita un sobrenom quan estigui muntat.',
   'form.nicknameDuplicate': 'Un altre dron ja fa servir aquest sobrenom. Tot i això, pots desar.',
   'form.type': 'Tipus de dron',
   'form.typeError': 'Tria Analògic o Digital.',

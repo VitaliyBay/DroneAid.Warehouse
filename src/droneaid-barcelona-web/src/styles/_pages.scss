@@ -118,13 +118,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: var(--da-space-5);
 
-  // Seven statuses: 2 + 2 + 2 + 1 is unavoidable on a phone, but tablet gets 4 + 3 and laptop up one row.
+  // Eight statuses: two per row on a phone, two even rows of four from tablet up. Eight in one row would be too
+  // narrow for the longest labels ("Очікує відправлення").
   @media (min-width: 40rem) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  @media (min-width: 64rem) {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }
 

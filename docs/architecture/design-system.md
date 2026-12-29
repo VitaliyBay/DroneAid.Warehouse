@@ -63,7 +63,7 @@ colors. Add a new shared class here when two screens need it.
 
 | Status | Chip class | Colors |
 | --- | --- | --- |
-| To order | `da-status-unavailable` | Grey-blue text on light grey |
+| To order, To assemble | `da-status-unavailable` | Grey-blue text on light grey |
 | Assembled | `da-status-available` | Blue text on light blue |
 | In testing | `da-status-testing` | Dark amber text on soft yellow |
 | Needs repair | `da-status-repair` | Dark red text on soft red |

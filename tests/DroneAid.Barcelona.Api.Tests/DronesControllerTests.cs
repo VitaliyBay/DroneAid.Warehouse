@@ -140,9 +140,8 @@ public sealed class DronesControllerTests
 
     [Theory]
     [InlineData("", "Falcon", DroneType.Analog)]
-    [InlineData("DABCN0001", "  ", DroneType.Analog)]
     [InlineData("DABCN0001", "Falcon", null)]
-    public async Task Create_rejects_missing_code_nickname_or_type(string code, string nickname, DroneType? type)
+    public async Task Create_rejects_missing_code_or_type(string code, string nickname, DroneType? type)
     {
         await using var database = CreateDatabase();
         var controller = new DronesController(database, NullLogger<DronesController>.Instance);
