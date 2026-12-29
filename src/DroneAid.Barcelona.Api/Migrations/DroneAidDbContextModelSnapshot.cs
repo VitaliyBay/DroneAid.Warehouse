@@ -361,7 +361,6 @@ namespace DroneAid.Barcelona.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Nickname")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 

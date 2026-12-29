@@ -38,6 +38,7 @@ export const es: Messages = {
   'login.failed': 'No hemos podido iniciar tu sesión. Comprueba que la aplicación está disponible e inténtalo de nuevo.',
 
   'status.ToOrder': 'Por pedir',
+  'status.ToAssemble': 'Por montar',
   'status.Assembled': 'Montado',
   'status.InTesting': 'En pruebas',
   'status.NeedsRepair': 'Necesita reparación',
@@ -118,6 +119,7 @@ export const es: Messages = {
   'detail.details': 'Detalles',
   'detail.code': 'Código',
   'detail.nickname': 'Apodo',
+  'detail.noNickname': 'Aún sin apodo',
   'detail.type': 'Tipo',
   'detail.statusSince': 'Estado desde',
   'detail.added': 'Añadido',
@@ -156,6 +158,7 @@ export const es: Messages = {
   'form.nickname': 'Apodo',
   'form.nicknamePlaceholder': 'Por ejemplo, Halcón',
   'form.nicknameError': 'Introduce un apodo (hasta 100 caracteres).',
+  'form.nicknameOptional': 'Puedes dejarlo vacío por ahora. El dron necesita un apodo cuando esté montado.',
   'form.nicknameDuplicate': 'Otro dron ya usa este apodo. Aun así, puedes guardar.',
   'form.type': 'Tipo de dron',
   'form.typeError': 'Elige Analógico o Digital.',

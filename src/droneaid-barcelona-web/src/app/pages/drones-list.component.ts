@@ -139,8 +139,10 @@ import { CodeScannerComponent } from '../shared/code-scanner.component';
           <a class="da-card da-card-interactive drone" [routerLink]="['/drones', drone.id]">
             <div class="drone-top">
               <div>
-                <div class="drone-code">{{ drone.code }}</div>
-                <h3>{{ drone.nickname }}</h3>
+                @if (drone.nickname) {
+                  <div class="drone-code">{{ drone.code }}</div>
+                }
+                <h3>{{ drone.nickname ?? drone.code }}</h3>
               </div>
               <div class="dtype" [title]="typeText(drone.type)" aria-hidden="true">{{ typeText(drone.type)[0] }}</div>
             </div>

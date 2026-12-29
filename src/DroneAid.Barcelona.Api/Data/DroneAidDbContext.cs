@@ -146,7 +146,7 @@ public sealed class DroneAidDbContext(DbContextOptions<DroneAidDbContext> option
         drone.Property(item => item.Code).HasMaxLength(50).IsRequired();
         drone.Property(item => item.NormalizedCode).HasMaxLength(50).IsRequired();
         drone.HasIndex(item => item.NormalizedCode).IsUnique();
-        drone.Property(item => item.Nickname).HasMaxLength(100).IsRequired();
+        drone.Property(item => item.Nickname).HasMaxLength(100);
         drone.Property(item => item.Type).HasConversion<string>().HasMaxLength(20);
         drone.Property(item => item.Status).HasConversion<string>().HasMaxLength(30);
         drone.HasIndex(item => new { item.Status, item.Type });

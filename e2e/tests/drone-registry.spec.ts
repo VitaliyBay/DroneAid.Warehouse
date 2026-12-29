@@ -114,7 +114,7 @@ test.describe('Drone registry', () => {
     await expect(page.locator('#cn-0')).toHaveValue('Gimbal');
   });
 
-  test('requires a code, a nickname and a type', async ({ page }) => {
+  test('requires a type', async ({ page }) => {
     await page.goto('/drones/new');
     await page.getByRole('button', { name: 'Save drone' }).click();
 
@@ -151,6 +151,39 @@ test.describe('Drone registry', () => {
     await expect(page.locator('.head-row .da-status')).toContainText('Needs repair');
   });
 
+  test('a drone gets its nickname when it is assembled', async ({ page }) => {
+    const number = uniqueNumber();
+    const code = `DABCN${number}`;
+    await page.goto('/drones/new');
+    await page.locator('#code').fill(number);
+    await page.locator('#status').selectOption('ToAssemble');
+    await page.getByRole('button', { name: /^Analog/ }).click();
+    await expect(page.locator('select[id^="cn-"]').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Save drone' }).click();
+
+    // Without a nickname the code is the title, shown once.
+    await expect(page.getByRole('heading', { name: code, level: 1 })).toBeVisible();
+    await expect(page.locator('.head-code')).toHaveCount(0);
+    await expect(page.getByText('No nickname yet')).toBeVisible();
+    await page.goto('/drones');
+    await page.locator('#search').fill(code);
+    await expect(page.locator('.drone')).toHaveCount(1);
+    await expect(page.locator('.drone h3')).toHaveText(code);
+    await page.locator('.drone').click();
+
+    await page.getByRole('link', { name: /Edit drone/ }).click();
+    await expect(page.locator('#status')).toHaveValue('ToAssemble');
+    await page.locator('#status').selectOption('Assembled');
+    await expect(page.locator('#nickname-error')).toBeVisible();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page).toHaveURL(/\/edit$/);
+    await page.locator('#nickname').fill('Falcon');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Falcon', level: 1 })).toBeVisible();
+    await expect(page.locator('.head-code')).toHaveText(code);
+  });
+
   test('offers the workflow statuses in order and a new drone starts as To order', async ({ page, request }) => {
     const drone = await createDroneViaApi(request, 'Analog');
 
@@ -161,6 +194,7 @@ test.describe('Drone registry', () => {
     const options = await page.locator('#status option').allTextContents();
     expect(options).toEqual([
       'To order',
+      'To assemble',
       'Assembled',
       'In testing',
       'Needs repair',

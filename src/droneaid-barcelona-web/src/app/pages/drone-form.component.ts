@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { buildDroneCode, DRONE_CODE_PREFIX, sanitizeCodeNumber, splitDroneCode } from '../core/drone-code';
 import { DroneIdentity, DroneService } from '../core/drone.service';
-import { ComponentInput, DRONE_STATUSES, DRONE_TYPES, DroneDetail, DroneType } from '../core/models';
+import { ComponentInput, DRONE_STATUSES, DRONE_TYPES, DroneDetail, DroneType, needsNickname } from '../core/models';
 import { I18nService } from '../i18n/i18n.service';
 import {
   ComponentGroup,
@@ -25,11 +25,14 @@ import {
 
     @if (loadError()) {
       <p class="da-error" role="alert">{{ loadError() }}</p>
+    } @else if (editing() && !original()) {
+      <!-- No form yet: the loaded drone would overwrite what the user had already changed. -->
+      <p class="da-hint" role="status">{{ i18n.t('common.loading') }}</p>
     } @else {
       <form class="da-card form-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <p class="da-eyebrow">{{ editing() ? i18n.t('form.eyebrowEdit') : i18n.t('form.eyebrowNew') }}</p>
         <h1 class="form-title">
-          {{ editing() ? i18n.t('form.titleEdit', { name: original()?.nickname ?? i18n.t('form.fallbackName') }) : i18n.t('form.titleNew') }}
+          {{ editing() ? i18n.t('form.titleEdit', { name: original()?.nickname ?? original()?.code ?? i18n.t('form.fallbackName') }) : i18n.t('form.titleNew') }}
         </h1>
         <p class="da-hint">{{ editing() ? i18n.t('form.hintEdit') : i18n.t('form.hintNew') }}</p>
 
@@ -51,12 +54,23 @@ import {
         </div>
 
         <div class="da-field">
+          <label for="status">{{ i18n.t('form.status') }}</label>
+          <select id="status" class="da-select" formControlName="status">
+            @for (item of statuses; track item.value) {
+              <option [value]="item.value">{{ i18n.t('status.' + item.value) }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="da-field">
           <label for="nickname">{{ i18n.t('form.nickname') }}</label>
-          <input id="nickname" class="da-input" formControlName="nickname" [placeholder]="i18n.t('form.nicknamePlaceholder')" autocomplete="off" [attr.aria-invalid]="invalid('nickname')" [attr.aria-describedby]="invalid('nickname') ? 'nickname-error' : duplicateNickname() ? 'nickname-hint' : null" />
+          <input id="nickname" class="da-input" formControlName="nickname" [placeholder]="i18n.t('form.nicknamePlaceholder')" autocomplete="off" [attr.aria-invalid]="invalid('nickname')" [attr.aria-describedby]="invalid('nickname') ? 'nickname-error' : duplicateNickname() || !nicknameRequired() ? 'nickname-hint' : null" />
           @if (invalid('nickname')) {
             <span id="nickname-error" class="da-error">{{ i18n.t('form.nicknameError') }}</span>
           } @else if (duplicateNickname()) {
             <span id="nickname-hint" class="da-hint warn-note">{{ i18n.t('form.nicknameDuplicate') }}</span>
+          } @else if (!nicknameRequired()) {
+            <span id="nickname-hint" class="da-hint">{{ i18n.t('form.nicknameOptional') }}</span>
           }
         </div>
 
@@ -74,17 +88,6 @@ import {
             <span id="type-error" class="da-error">{{ i18n.t('form.typeError') }}</span>
           }
         </div>
-
-        @if (editing()) {
-          <div class="da-field">
-            <label for="status">{{ i18n.t('form.status') }}</label>
-            <select id="status" class="da-select" formControlName="status">
-              @for (item of statuses; track item.value) {
-                <option [value]="item.value">{{ i18n.t('status.' + item.value) }}</option>
-              }
-            </select>
-          </div>
-        }
 
         @if (!editing()) {
           <div class="da-field">
@@ -136,13 +139,14 @@ export class DroneFormComponent implements OnInit {
   readonly components = new FormArray<ComponentGroup>([]);
   readonly form = inject(FormBuilder).group({
     code: ['', [Validators.required, Validators.maxLength(50)]],
-    nickname: ['', [Validators.required, Validators.maxLength(100)]],
+    nickname: ['', Validators.maxLength(100)],
     type: [null as DroneType | null, Validators.required],
     status: ['ToOrder' as DroneDetail['status']]
   });
 
   readonly original = signal<DroneDetail | null>(null);
   readonly duplicateNickname = signal(false);
+  readonly nicknameRequired = signal(false);
   readonly loadError = signal('');
   readonly error = signal('');
   readonly saving = signal(false);
@@ -152,12 +156,15 @@ export class DroneFormComponent implements OnInit {
   ngOnInit(): void {
     this.service.list().subscribe({
       next: (drones) => {
-        this.knownNicknames = drones.map((drone) => ({ id: drone.id, nickname: drone.nickname.toLowerCase() }));
+        this.knownNicknames = drones.map((drone) => ({ id: drone.id, nickname: (drone.nickname ?? '').toLowerCase() }));
         this.checkNickname();
       },
       error: () => undefined
     });
     this.form.controls.nickname.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.checkNickname());
+    this.form.controls.status.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((status) => this.requireNickname(needsNickname(status!)));
 
     const scannedCode = this.route.snapshot.queryParamMap.get('code');
     if (!this.id && scannedCode) {
@@ -246,9 +253,9 @@ export class DroneFormComponent implements OnInit {
     const value = this.form.getRawValue();
     const identity: DroneIdentity = {
       code: value.code!.trim(),
-      nickname: value.nickname!.trim(),
+      nickname: value.nickname?.trim() || null,
       type: value.type!,
-      status: this.editing() ? value.status! : 'ToOrder'
+      status: value.status!
     };
 
     if (this.id) {
@@ -279,6 +286,19 @@ export class DroneFormComponent implements OnInit {
         }),
       error: (error: unknown) => this.fail(error)
     });
+  }
+
+  /** An assembled drone needs a nickname: the field says so as soon as such a status is chosen. */
+  private requireNickname(required: boolean): void {
+    const nickname = this.form.controls.nickname;
+    this.nicknameRequired.set(required);
+    nickname.setValidators(
+      required ? [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)] : Validators.maxLength(100)
+    );
+    nickname.updateValueAndValidity();
+    if (required) {
+      nickname.markAsTouched();
+    }
   }
 
   private checkNickname(): void {

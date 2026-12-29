@@ -165,7 +165,48 @@ describe('DroneFormComponent', () => {
       });
     });
 
-    it('does not send anything while the code, nickname or type is missing', async () => {
+    it('saves a drone that is not assembled without a nickname', async () => {
+      const component = await open('/drones/new', 'DABCN0022');
+      const root = harness.routeNativeElement!;
+      expect(root.querySelector('#nickname-hint')!.textContent).toContain('once it is assembled');
+      component.form.controls.status.setValue('ToAssemble');
+      component.chooseType('Analog');
+      http.expectOne('/api/drones/default-components/Analog').flush([]);
+
+      component.save();
+
+      const request = http.expectOne((item) => item.method === 'POST' && item.url === '/api/drones');
+      expect(request.request.body).toEqual({ code: 'DABCN0022', nickname: null, type: 'Analog', status: 'ToAssemble', components: [] });
+    });
+
+    it('asks for the nickname as soon as an assembled status is chosen', async () => {
+      const component = await open('/drones/new', 'DABCN0022');
+      const root = harness.routeNativeElement!;
+
+      component.form.controls.status.setValue('Assembled');
+      harness.detectChanges();
+      expect(root.querySelector('#nickname-error')).not.toBeNull();
+      typeInto(root.querySelector<HTMLInputElement>('input#nickname')!, '   ');
+      expect(component.form.controls.nickname.invalid).toBeTrue();
+      typeInto(root.querySelector<HTMLInputElement>('input#nickname')!, 'Hawk');
+      expect(component.form.controls.nickname.valid).toBeTrue();
+
+      typeInto(root.querySelector<HTMLInputElement>('input#nickname')!, '');
+      component.form.controls.status.setValue('ToAssemble');
+      harness.detectChanges();
+      expect(component.form.controls.nickname.valid).toBeTrue();
+      expect(root.querySelector('#nickname-error')).toBeNull();
+    });
+
+    it('accepts other drones without a nickname', async () => {
+      const component = await harness.navigateByUrl('/drones/new', DroneFormComponent);
+      http.expectOne('/api/drones/next-code').flush({ code: null });
+      http.expectOne((request) => request.url === '/api/drones').flush([{ id: 'other', nickname: null }]);
+
+      expect(component.duplicateNickname()).toBeFalse();
+    });
+
+    it('does not send anything while the code or type is missing', async () => {
       const component = await open('/drones/new');
 
       component.save();
@@ -188,7 +229,27 @@ describe('DroneFormComponent', () => {
       expect(root.querySelector('.code-prefix')).toBeNull();
       expect(root.querySelector<HTMLInputElement>('input#code')!.value).toBe('DABCN0001');
       expect(component.form.controls.status.value).toBe('Shipped');
-      expect(root.querySelectorAll('select#status option').length).toBe(7);
+      expect(root.querySelectorAll('select#status option').length).toBe(8);
+    });
+
+    it('shows the form only when the drone is loaded, so loading never overwrites a change', async () => {
+      await harness.navigateByUrl('/drones/d1/edit', DroneFormComponent);
+      http.expectOne((request) => request.url === '/api/drones').flush([]);
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+
+      http.expectOne('/api/drones/d1').flush(drone);
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('form')).not.toBeNull();
+    });
+
+    it('uses the code as the title of a drone without a nickname', async () => {
+      await harness.navigateByUrl('/drones/d1/edit', DroneFormComponent);
+      http.expectOne((request) => request.url === '/api/drones').flush([]);
+      http.expectOne('/api/drones/d1').flush({ ...drone, nickname: null, status: 'ToOrder' });
+      harness.detectChanges();
+
+      expect(harness.routeNativeElement!.querySelector('h1')!.textContent).toContain('DABCN0001');
     });
 
     it('does not warn about its own nickname', async () => {

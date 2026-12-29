@@ -1,8 +1,9 @@
-import { countFor, countForType, DRONE_STATUSES, DroneStatusSummary, statusClass } from './models';
+import { countFor, countForType, DRONE_STATUSES, DroneStatusSummary, needsNickname, statusClass } from './models';
 
 const summary: DroneStatusSummary = {
   total: 10,
   toOrder: 1,
+  toAssemble: 11,
   assembled: 2,
   inTesting: 3,
   needsRepair: 4,
@@ -17,6 +18,7 @@ describe('drone statuses', () => {
   it('lists the workflow in order', () => {
     expect(DRONE_STATUSES.map((item) => item.value)).toEqual([
       'ToOrder',
+      'ToAssemble',
       'Assembled',
       'InTesting',
       'NeedsRepair',
@@ -24,6 +26,10 @@ describe('drone statuses', () => {
       'Shipped',
       'Delivered'
     ]);
+  });
+
+  it('needs a nickname from Assembled on', () => {
+    expect(DRONE_STATUSES.map((item) => item.value).filter((status) => !needsNickname(status))).toEqual(['ToOrder', 'ToAssemble']);
   });
 
   it('gives every status a chip class and only the repair status the problem colour', () => {
@@ -39,7 +45,7 @@ describe('drone statuses', () => {
 
   it('reads the count of each status from the summary', () => {
     const counts = DRONE_STATUSES.map((item) => countFor(summary, item.value));
-    expect(counts).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(counts).toEqual([1, 11, 2, 3, 4, 5, 6, 7]);
   });
 
   it('reads the count of each type from the summary', () => {

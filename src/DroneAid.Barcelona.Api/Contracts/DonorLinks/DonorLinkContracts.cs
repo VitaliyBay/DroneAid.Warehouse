@@ -56,7 +56,7 @@ public sealed record DonorVideoResponse(string Url, string? Label, DateOnly? Tes
 /// <summary>What a donor sees of one drone. Internal issues, notes and ids of other records are never part of it.</summary>
 public sealed record DonorDroneResponse(
     string Code,
-    string Nickname,
+    string? Nickname,
     DroneType Type,
     DroneStatus Status,
     DateTimeOffset StatusChangedAtUtc,

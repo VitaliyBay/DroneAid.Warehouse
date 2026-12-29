@@ -1,6 +1,7 @@
 export type DroneType = 'Analog' | 'Digital';
 export type DroneStatus =
   | 'ToOrder'
+  | 'ToAssemble'
   | 'Assembled'
   | 'InTesting'
   | 'NeedsRepair'
@@ -14,6 +15,7 @@ export const DRONE_TYPES: DroneType[] = ['Analog', 'Digital'];
 /** The drone workflow, in order. */
 export const DRONE_STATUSES: { value: DroneStatus; css: string }[] = [
   { value: 'ToOrder', css: 'da-status-unavailable' },
+  { value: 'ToAssemble', css: 'da-status-unavailable' },
   { value: 'Assembled', css: 'da-status-available' },
   { value: 'InTesting', css: 'da-status-testing' },
   { value: 'NeedsRepair', css: 'da-status-repair' },
@@ -21,6 +23,11 @@ export const DRONE_STATUSES: { value: DroneStatus; css: string }[] = [
   { value: 'Shipped', css: 'da-status-shipping' },
   { value: 'Delivered', css: 'da-status-delivered' }
 ];
+
+/** An assembled drone has a name; before that its code is enough. The API enforces the same rule. */
+export function needsNickname(status: DroneStatus): boolean {
+  return status !== 'ToOrder' && status !== 'ToAssemble';
+}
 
 export function statusClass(status: DroneStatus): string {
   return DRONE_STATUSES.find((item) => item.value === status)?.css ?? '';
@@ -75,7 +82,8 @@ export interface CreatedDonorLink {
 /** What a donor sees of one drone. */
 export interface DonorDrone {
   code: string;
-  nickname: string;
+  /** Null while the drone has no name yet (only before it is assembled). */
+  nickname: string | null;
   type: DroneType;
   status: DroneStatus;
   statusChangedAtUtc: string;
@@ -123,7 +131,7 @@ export interface ComponentInput {
 export interface DroneSummary {
   id: string;
   code: string;
-  nickname: string;
+  nickname: string | null;
   type: DroneType;
   status: DroneStatus;
   componentCount: number;
@@ -160,7 +168,7 @@ export interface DroneVideo {
 export interface DroneDetail {
   id: string;
   code: string;
-  nickname: string;
+  nickname: string | null;
   type: DroneType;
   status: DroneStatus;
   statusChangedAtUtc: string;
@@ -174,6 +182,7 @@ export interface DroneDetail {
 export interface DroneStatusSummary {
   total: number;
   toOrder: number;
+  toAssemble: number;
   assembled: number;
   inTesting: number;
   needsRepair: number;
